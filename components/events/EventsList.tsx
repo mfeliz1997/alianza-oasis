@@ -6,6 +6,7 @@ import { getUpcomingEvents } from "@/lib/sanity/fetch";
 import { urlFor, getBlurDataURL } from "@/lib/sanity/image";
 import { getServerLocale } from "@/lib/i18n/get-locale";
 import { getMessages } from "@/lib/i18n/messages";
+import { PostsEventsList } from "./PostsEventsList";
 import type { SanityEvent } from "@/types/sanity";
 
 export async function EventsList() {
@@ -15,14 +16,11 @@ export async function EventsList() {
   const dateLocale = locale === "en" ? enUS : es;
 
   if (!events.length) {
-    return (
-      <div className="rounded-2xl border border-border py-16 text-center">
-        <p className="text-muted-foreground">{t.events.empty}</p>
-      </div>
-    );
+    return <PostsEventsList cmsCount={0} empty={t.events.empty} />;
   }
 
   return (
+    <>
     <ul className="grid gap-8 md:grid-cols-2">
       {events.map((event: SanityEvent) => {
         const imageUrl = event.image?.asset?._id
@@ -90,5 +88,7 @@ export async function EventsList() {
         );
       })}
     </ul>
+    <PostsEventsList cmsCount={events.length} empty={t.events.empty} />
+    </>
   );
 }
