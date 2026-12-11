@@ -15,13 +15,19 @@ export function CodeGate({ member, refresh }: { member: Membership | null; refre
   useEffect(() => {
     const url = new URL(window.location.href);
     const token = url.searchParams.get('invite');
-    if (token) { setCode(format(token)); url.searchParams.delete('invite'); window.history.replaceState(null, '', url.toString()); }
+    if (token) {
+      const formatted = format(token);
+      setCode(formatted); url.searchParams.delete('invite'); window.history.replaceState(null, '', url.toString());
+      // Entra de una vez con el código del enlace.
+      if (formatted.replace('-', '').length === 8) void redeem(formatted);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const format = (v: string) => { const c = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c; };
   const blocked = member?.status === 'rejected' || member?.status === 'suspended';
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!supabase || busy) return;
+  const submit = (e: React.FormEvent) => { e.preventDefault(); void redeem(code); };
+  const redeem = async (code: string) => {
+    if (!supabase) return;
     setBusy(true); setError('');
     try {
       const { data: { session } } = await supabase.auth.getSession();

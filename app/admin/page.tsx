@@ -7,6 +7,7 @@ import { PhotoDropzone } from '@/components/entre-hermanos/photo-dropzone';
 import { ZonePicker } from '@/components/entre-hermanos/zone-picker';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { PostsAdmin, RegistrationsAdmin } from '@/components/entre-hermanos/posts-admin';
+import { AuditAdmin } from '@/components/entre-hermanos/audit-admin';
 import { MessagesAdmin } from '@/components/entre-hermanos/messages-admin';
 import { useRemoteDirectory } from '@/lib/entre-hermanos/use-remote-directory';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
@@ -18,7 +19,7 @@ type Invite = { id: string; label: string | null; phone: string | null; uses: nu
 
 const roleNames: Record<string, string> = { admin: 'Administrador', editor: 'Editor', viewer: 'Solo ver', member: 'Miembro' };
 const statusNames: Record<string, string> = { approved: 'Activo', pending: 'Pendiente', rejected: 'Rechazado', suspended: 'Desactivado' };
-const inviteLink = (code: string) => { const url = new URL(window.location.origin); url.searchParams.set('invite', code); return url.toString(); };
+const inviteLink = (code: string) => { const url = new URL('/entre-hermanos', window.location.origin); url.searchParams.set('invite', code); return url.toString(); };
 const inviteMessage = (name: string, code: string) => `${name ? `Hola ${name}. ` : 'Hola. '}Te invito a Entre Hermanos, los servicios de nuestra iglesia. Toca este enlace y entras directo: ${inviteLink(code)}\nTu código es: ${code}`;
 const validPhone = (v: string) => !v.trim() || /^\+[1-9]\d{7,14}$/.test(normalizePhone(v));
 
@@ -131,7 +132,7 @@ export default function AdminPage() {
   const [created, setCreated] = useState<{ code: string; name: string; phone: string } | null>(null);
   const [staff, setStaff] = useState({ name: '', email: '', password: '', role: 'editor' });
   const [showPass, setShowPass] = useState(false);
-  const [tab, setTab] = useState<'people' | 'posts' | 'registrations' | 'messages'>('posts');
+  const [tab, setTab] = useState<'people' | 'posts' | 'registrations' | 'messages' | 'audit'>('posts');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -166,9 +167,10 @@ export default function AdminPage() {
       </section>
       {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="notice" role="status">{message}</p>}
 
-      <div className="admin-tabs" role="group" aria-label="Secciones"><button aria-pressed={tab === 'posts'} onClick={() => setTab('posts')}>Eventos y anuncios</button><button aria-pressed={tab === 'registrations'} onClick={() => setTab('registrations')}>Registros</button><button aria-pressed={tab === 'messages'} onClick={() => setTab('messages')}>Mensajes</button><button aria-pressed={tab === 'people'} onClick={() => setTab('people')}>Personas y accesos</button></div>
+      <div className="admin-tabs" role="group" aria-label="Secciones"><button aria-pressed={tab === 'posts'} onClick={() => setTab('posts')}>Eventos y anuncios</button><button aria-pressed={tab === 'registrations'} onClick={() => setTab('registrations')}>Registros</button><button aria-pressed={tab === 'messages'} onClick={() => setTab('messages')}>Mensajes</button><button aria-pressed={tab === 'people'} onClick={() => setTab('people')}>Personas y accesos</button>{isAdmin && <button aria-pressed={tab === 'audit'} onClick={() => setTab('audit')}>Auditoría</button>}</div>
       {tab === 'registrations' && <RegistrationsAdmin />}
       {tab === 'messages' && <MessagesAdmin canEdit={canEdit} />}
+      {tab === 'audit' && isAdmin && <AuditAdmin />}
       {tab === 'posts' && <PostsAdmin canEdit={canEdit} />}
       {tab === 'people' && <>
       {canEdit && <section className="admin-card"><h2>Agregar una persona</h2>
