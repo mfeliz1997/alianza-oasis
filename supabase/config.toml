@@ -1,0 +1,10 @@
+project_id = "entre-hermanos"
+
+[functions.membership-notify]
+verify_jwt = false
+
+[functions.admin-create-user]
+verify_jwt = false
+
+[functions.push-send]
+verify_jwt = false

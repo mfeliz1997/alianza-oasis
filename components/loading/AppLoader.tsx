@@ -2,16 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CrescentMark } from "@/components/ui/CrescentMark";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
 const MIN_VISIBLE_MS = 900;
 const LETTERS = "OASIS".split("");
-const GRAY = "#9ca3af";
-const NAVY = "#1e3a5f";
-const TEAL = "#2a7f8f";
+const GRAY = "#c4c8cf";
+const NAVY = "#434343"; // gris carbón del texto del logo
+const TEAL = "#3472b8"; // azul de la medialuna
 
 export function AppLoader() {
-  const { messages } = useLocale();
+  const { messages, locale } = useLocale();
+  const subtitle = locale === "en" ? "Alliance Church" : "Iglesia Alianza";
   const t = messages.loader;
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<"loading" | "done">("loading");
@@ -31,6 +33,7 @@ export function AppLoader() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+
 
     const start = performance.now();
     let done = false;
@@ -86,12 +89,17 @@ export function AppLoader() {
             transition={{ duration: 0.4, ease: "easeOut" }}
             className="relative flex flex-col items-center gap-8 px-8"
           >
-            <div className="flex items-baseline justify-center" aria-hidden>
+            <div className="flex items-center justify-center gap-2 sm:gap-6" aria-hidden>
+              <div className="shrink-0 sm:hidden"><CrescentMark width={92} /></div>
+              <div className="hidden shrink-0 sm:block"><CrescentMark width={140} /></div>
+              <div className="flex flex-col items-start justify-center gap-1.5">
+                <span className="pl-1 text-base italic tracking-wide text-[#a9aeb6] sm:text-2xl" style={{ fontFamily: "var(--font-logo), Georgia, serif" }}>{subtitle}</span>
+                <div className="flex items-baseline">
               {LETTERS.map((letter, i) => (
                 <motion.span
                   key={`${letter}-${i}`}
-                  className="inline-block font-bold leading-none tracking-[0.18em] sm:tracking-[0.22em]"
-                  style={{ fontSize: "clamp(2.5rem, 11vw, 5rem)" }}
+                  className="inline-block font-medium leading-none tracking-[0.1em] sm:tracking-[0.14em]"
+                  style={{ fontSize: "clamp(2.4rem, 10.5vw, 6rem)", fontFamily: "var(--font-logo), Georgia, serif" }}
                   initial={{ color: GRAY, opacity: 0.4, y: 6 }}
                   animate={{
                     color: [GRAY, GRAY, NAVY, phase === "done" ? TEAL : NAVY],
@@ -108,6 +116,8 @@ export function AppLoader() {
                   {letter}
                 </motion.span>
               ))}
+                </div>
+              </div>
             </div>
 
             <motion.div
@@ -121,7 +131,7 @@ export function AppLoader() {
                 style={{ width: "clamp(8rem, 40vw, 12rem)" }}
               >
                 <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-[var(--brand-navy)] via-brand-teal to-brand-gold"
+                  className="h-full rounded-full bg-gradient-to-r from-[#6fa8ea] to-[#f3c48b]"
                   initial={{ width: "0%" }}
                   animate={{ width: phase === "done" ? "100%" : "65%" }}
                   transition={{

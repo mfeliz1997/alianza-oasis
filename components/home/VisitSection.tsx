@@ -35,7 +35,15 @@ export async function VisitSection() {
             {t.visit.directionsParking}
           </p>
           <div className="mt-8 flex flex-wrap gap-4 text-sm font-medium">
-            <Link href="/contact-us" className="text-brand-teal hover:underline">
+            <a
+              href="https://www.google.com/maps/dir/?api=1&destination=141+Audubon+Ave,+New+York,+NY+10032"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-primary-foreground transition hover:bg-primary/90"
+            >
+              {locale === "en" ? "Get directions" : "Cómo llegar"}
+            </a>
+            <Link href="/contact-us" className="inline-flex h-11 items-center text-brand-teal hover:underline">
               {t.visit.contact} →
             </Link>
             <a

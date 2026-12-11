@@ -24,16 +24,16 @@
 
 /* Blanco predominante + acentos editables desde Sanity (brandColors) */
 :root {
-  --brand-navy: #1e3a5f;
-  --brand-gold: #c9a227;
-  --brand-teal: #2a7f8f;
-  --brand-sky: #e8f4fc;
-  --brand-warm: #faf6ef;
+  --brand-navy: #2c4a72;
+  --brand-gold: #e3ae6a;
+  --brand-teal: #3472b8;
+  --brand-sky: #eef5fd;
+  --brand-warm: #fbf7f0;
 
   --background: #ffffff;
-  --foreground: #1a2e44;
+  --foreground: #26303d;
   --card: #ffffff;
-  --card-foreground: #1a2e44;
+  --card-foreground: #26303d;
   --primary: var(--brand-navy);
   --primary-foreground: #ffffff;
   --muted: #f4f6f8;
@@ -95,3 +95,44 @@
     transform: translateX(300%);
   }
 }
+
+
+/* ---------- Animaciones premium (sin JS: se activan al entrar en pantalla) ---------- */
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main > section:not(:first-child) > div > *,
+    main > div > *,
+    main > div > div > * {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+/* Botones y tarjetas con respuesta suave al tocar */
+a, button { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active, a[class*="rounded-full"]:active { transform: scale(0.97); }
+article, li > article { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s; }
+@media (hover: hover) {
+  article:hover { transform: translateY(-3px); box-shadow: 0 14px 34px -14px rgba(44,74,114,.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ---------- Cargador: las dos medialunas del logo ---------- */
+@keyframes crescent-in-blue { from { opacity: 0; transform: translate(-22%, 8%) rotate(-32deg) scale(.88); } to { opacity: 1; transform: none; } }
+@keyframes crescent-in-sand { from { opacity: 0; transform: translate(22%, -8%) rotate(32deg) scale(.88); } to { opacity: 1; transform: none; } }
+@keyframes loader-out { to { opacity: 0; transform: scale(1.12); } }
+.crescent-in-blue { animation: crescent-in-blue .9s cubic-bezier(.22, 1, .36, 1) both; will-change: transform, opacity; backface-visibility: hidden; }
+.crescent-in-sand { animation: crescent-in-sand .9s cubic-bezier(.22, 1, .36, 1) .08s both; will-change: transform, opacity; backface-visibility: hidden; }
+.loader-out { animation: loader-out .35s ease-in both; }

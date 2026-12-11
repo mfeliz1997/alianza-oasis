@@ -4,8 +4,9 @@ export const localMedia = {
   heroVideo: "/media/hero.mp4",
   heroPoster: "/images/hero-poster.jpg",
   services: {
-    sundaySpanish: "/images/services/sunday-spanish.jpg",
-    sundayEnglish: "/images/services/sunday-english.jpg",
+    sundaySpanish: "/images/services/servicio-domingo-945-b.jpg",
+    sundayEnglish: "/images/services/servicio-domingo-1200-b.jpg",
+    friday: "/images/services/servicio-viernes-b.jpg",
   },
   community: [
     "/images/community/worship-1.jpg",

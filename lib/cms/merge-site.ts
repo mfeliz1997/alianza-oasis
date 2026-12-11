@@ -66,12 +66,14 @@ export const getMergedSite = cache(async (): Promise<MergedSite> => {
     getHomePage(),
   ]);
 
+  // Paleta del logo: azul de la medialuna, arena de la otra y gris carbón del texto.
+  // (Fija en código para que toda la web combine con el logo.)
   const brand = {
-    navy: settings?.brandColors?.navy ?? "#1e3a5f",
-    gold: settings?.brandColors?.gold ?? "#c9a227",
-    teal: settings?.brandColors?.teal ?? "#2a7f8f",
-    sky: settings?.brandColors?.sky ?? "#e8f4fc",
-    warm: settings?.brandColors?.warm ?? "#faf6ef",
+    navy: "#2C4A72",
+    gold: "#E3AE6A",
+    teal: "#3472B8",
+    sky: "#EEF5FD",
+    warm: "#FBF7F0",
   };
 
   // Compressed local MP4 only — YouTube embeds letterbox poorly as hero backgrounds

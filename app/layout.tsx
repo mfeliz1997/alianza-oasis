@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Cormorant_Garamond, Geist } from "next/font/google";
 import { AppLoader } from "@/components/loading/AppLoader";
+import { EventPopup } from "@/components/events/EventPopup";
+import { NotificationPrompt } from "@/components/notifications/NotificationPrompt";
+import { RouteProgress } from "@/components/loading/RouteProgress";
 import { BrandStyles } from "@/components/providers/BrandStyles";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { SiteHeaderShell } from "@/components/layout/SiteHeaderShell";
@@ -9,6 +12,13 @@ import { getServerLocale } from "@/lib/i18n/get-locale";
 import { localMedia } from "@/lib/local-media";
 import { siteContent } from "@/lib/site-content";
 import "./globals.css";
+
+const logoFont = Cormorant_Garamond({
+  variable: "--font-logo",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  display: "swap",
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -58,10 +68,13 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} className="scroll-smooth" suppressHydrationWarning>
-      <body className={`${geistSans.variable} min-h-screen font-sans`}>
+      <body className={`${geistSans.variable} ${logoFont.variable} min-h-screen font-sans`}>
         <LocaleProvider initialLocale={locale}>
           <BrandStyles />
           <AppLoader />
+          <RouteProgress />
+          <EventPopup />
+          <NotificationPrompt />
           <SiteHeaderShell />
           <main>{children}</main>
           <SiteFooter />

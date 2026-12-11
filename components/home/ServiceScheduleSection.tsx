@@ -34,7 +34,7 @@ export async function ServiceScheduleSection() {
         ? localMedia.services.sundaySpanish
         : slot.id === "sunday-second"
           ? localMedia.services.sundayEnglish
-          : null;
+          : localMedia.services.friday;
 
     const isSunday =
       slot.id === "sunday-first" || slot.id === "sunday-second";
@@ -93,23 +93,6 @@ export async function ServiceScheduleSection() {
           </span>
         </div>
 
-        <ul className="mt-14 grid gap-3 sm:grid-cols-3">
-          {localMedia.community.map((src, i) => (
-            <li
-              key={src}
-              className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-border shadow-sm"
-            >
-              <Image
-                src={src}
-                alt=""
-                fill
-                className="object-cover transition-transform duration-700 hover:scale-[1.03]"
-                sizes="(max-width: 640px) 100vw, 33vw"
-                priority={i === 0}
-              />
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

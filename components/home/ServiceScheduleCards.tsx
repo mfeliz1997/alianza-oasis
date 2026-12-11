@@ -33,12 +33,12 @@ export function ServiceScheduleCards({
           className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm transition-shadow hover:border-brand-gold hover:shadow-md"
         >
           {slot.image && (
-            <div className="relative aspect-[16/9] bg-muted">
+            <div className="relative aspect-[3/2] bg-muted">
               <Image
                 src={slot.image}
                 alt=""
                 fill
-                className="object-cover"
+                className="object-contain"
                 sizes="(max-width: 640px) 100vw, 50vw"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Globe, Menu, X } from "lucide-react";
 import { ChurchLogo } from "@/components/brand/ChurchLogo";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -18,30 +18,34 @@ export type SiteHeaderProps = {
 function LanguageToggle() {
   const { locale, setLocale, messages } = useLocale();
 
-  const options: { id: Locale; label: string }[] = [
-    { id: "es", label: "ES" },
-    { id: "en", label: "EN" },
+  const options: { id: Locale; short: string; full: string }[] = [
+    { id: "es", short: "ES", full: "Español" },
+    { id: "en", short: "EN", full: "English" },
   ];
 
   return (
     <div
-      className="flex rounded-full border border-border p-0.5 text-[11px] font-semibold"
+      className="flex items-center gap-1 rounded-full border border-border bg-white p-1 text-sm font-semibold shadow-sm"
       role="group"
       aria-label={messages.nav.language}
     >
+      <Globe className="ml-1.5 h-4 w-4 text-brand-teal" aria-hidden />
       {options.map((opt) => (
         <button
           key={opt.id}
           type="button"
           onClick={() => setLocale(opt.id)}
+          aria-pressed={locale === opt.id}
+          aria-label={opt.full}
           className={cn(
-            "rounded-full px-2.5 py-1 transition-colors",
+            "min-h-9 rounded-full px-3 py-1 transition-colors",
             locale === opt.id
               ? "bg-brand-teal text-white"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
           )}
         >
-          {opt.label}
+          <span className="sm:hidden">{opt.short}</span>
+          <span className="hidden sm:inline">{opt.full}</span>
         </button>
       ))}
     </div>
