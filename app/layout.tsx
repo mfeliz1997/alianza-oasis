@@ -9,7 +9,6 @@ import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { SiteHeaderShell } from "@/components/layout/SiteHeaderShell";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { getServerLocale } from "@/lib/i18n/get-locale";
-import { localMedia } from "@/lib/local-media";
 import { siteContent } from "@/lib/site-content";
 import "./globals.css";
 
@@ -44,10 +43,10 @@ export const metadata: Metadata = {
     description: siteContent.tagline,
     images: [
       {
-        url: localMedia.heroPoster,
-        width: 720,
-        height: 1280,
-        alt: siteContent.name,
+        url: "/images/og-logo.png",
+        width: 1200,
+        height: 630,
+        alt: `${siteContent.name} | ${siteContent.nameEn}`,
       },
     ],
   },
@@ -55,7 +54,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${siteContent.name} | ${siteContent.nameEn}`,
     description: siteContent.tagline,
-    images: [localMedia.heroPoster],
+    images: ["/images/og-logo.png"],
   },
 };
 
