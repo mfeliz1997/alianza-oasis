@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Globe2, ImagePlus, Link2, Lock, Megaphone, Users, X } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
+import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { DateRangeFilter, DateTimePicker, defaultRange, inRange, type Range } from '@/components/entre-hermanos/date-picker';
 
@@ -47,6 +48,7 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const cropper = usePhotoCropper();
 
   const upload = async (files: FileList | File[] | null) => {
     if (!files || !supabase) return;
@@ -55,8 +57,10 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
     setError(''); setUploading(n => n + list.length);
     for (const file of list) {
       try {
+        const cropped = await cropper.ask(file);
+        if (!cropped) continue;
         const path = `${churchId}/${crypto.randomUUID()}.jpg`;
-        const { error: up } = await supabase.storage.from('eh-events').upload(path, await shrinkImage(file), { contentType: 'image/jpeg' });
+        const { error: up } = await supabase.storage.from('eh-events').upload(path, await shrinkImage(cropped), { contentType: 'image/jpeg' });
         if (up) throw new Error('No se pudo subir una foto.');
         const url = supabase.storage.from('eh-events').getPublicUrl(path).data.publicUrl;
         setPhotos(p => [...p, url]);
@@ -86,6 +90,7 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
   };
 
   return <Modal title={post ? 'Editar publicación' : 'Nueva publicación'} close={close} wide>
+    {cropper.node}
     <form onSubmit={save} className="post-form">
       {error && <p className="form-error" role="alert">{error}</p>}
 

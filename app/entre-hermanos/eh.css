@@ -840,3 +840,15 @@ dialog.lightbox .lb-close { top: 16px; right: 16px; }
 dialog.lightbox .lb-nav { top: 50%; transform: translateY(-50%); }
 dialog.lightbox .lb-nav.prev { left: 14px; } dialog.lightbox .lb-nav.next { right: 14px; }
 dialog.lightbox .lb-count { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(255,255,255,.16); padding: 4px 14px; border-radius: 999px; font-weight: 600; }
+
+/* Recorte de fotos */
+.eh-app .crop-presets { margin-bottom: 12px; }
+.eh-app .crop-stage { display: grid; place-items: center; background: #0f1c2c; border-radius: 12px; padding: 20px; overflow: hidden; }
+.eh-app .crop-frame { position: relative; display: inline-block; line-height: 0; user-select: none; touch-action: none; }
+.eh-app .crop-frame img { display: block; max-width: 100%; max-height: 55dvh; -webkit-user-drag: none; }
+.eh-app .crop-box { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(15, 28, 44, .6); cursor: move; touch-action: none; }
+.eh-app .crop-handle { position: absolute; width: 28px; height: 28px; background: #fff; border: 2px solid var(--brand-navy); border-radius: 50%; touch-action: none; }
+.eh-app .crop-handle.nw { left: -14px; top: -14px; cursor: nwse-resize; }
+.eh-app .crop-handle.ne { right: -14px; top: -14px; cursor: nesw-resize; }
+.eh-app .crop-handle.sw { left: -14px; bottom: -14px; cursor: nesw-resize; }
+.eh-app .crop-handle.se { right: -14px; bottom: -14px; cursor: nwse-resize; }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
+import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 
 const BUCKET = 'eh-service-photos';
 
@@ -14,6 +15,7 @@ export function PhotoDropzone({ photos, onChange, folder, max = 6, label = 'Arra
   const [uploading, setUploading] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
+  const cropper = usePhotoCropper();
   if (!supabase) return null;
   const client = supabase;
 
@@ -28,8 +30,10 @@ export function PhotoDropzone({ photos, onChange, folder, max = 6, label = 'Arra
     const added: string[] = [];
     for (const file of list) {
       try {
+        const cropped = await cropper.ask(file, max === 1);
+        if (!cropped) continue;
         const path = `${churchId}/${owner}/${crypto.randomUUID()}.jpg`;
-        const { error: up } = await client.storage.from(BUCKET).upload(path, await shrinkImage(file, 1400), { contentType: 'image/jpeg' });
+        const { error: up } = await client.storage.from(BUCKET).upload(path, await shrinkImage(cropped, 1400), { contentType: 'image/jpeg' });
         if (up) throw new Error('No se pudo subir una foto.');
         added.push(client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
       } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir la foto.'); }
@@ -40,6 +44,7 @@ export function PhotoDropzone({ photos, onChange, folder, max = 6, label = 'Arra
 
   return (
     <div>
+      {cropper.node}
       {!disabled && photos.length < max && (
         <div className={`dropzone${dragging ? ' over' : ''}`} onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={e => { e.preventDefault(); setDragging(false); void upload(e.dataTransfer.files); }}>
           <ImagePlus size={30} aria-hidden />

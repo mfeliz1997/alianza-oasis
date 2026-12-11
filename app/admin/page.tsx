@@ -5,6 +5,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { MembershipAccess } from '@/components/entre-hermanos/membership-access';
 import { PhotoDropzone } from '@/components/entre-hermanos/photo-dropzone';
 import { ZonePicker } from '@/components/entre-hermanos/zone-picker';
+import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { PostsAdmin, RegistrationsAdmin } from '@/components/entre-hermanos/posts-admin';
 import { AuditAdmin } from '@/components/entre-hermanos/audit-admin';
@@ -51,8 +52,11 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
   const [published, setPublished] = useState(service?.published ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const upload = async (file?: File) => {
-    if (!file || !supabase) return;
+  const cropper = usePhotoCropper();
+  const upload = async (original?: File) => {
+    if (!original || !supabase) return;
+    const file = await cropper.ask(original, true);
+    if (!file) return;
     setBusy(true); setError('');
     try {
       const path = `${person.user_id}/${crypto.randomUUID()}.jpg`;
@@ -90,6 +94,7 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
     await saved(); close();
   };
   return <Modal title={canEdit ? 'Editar persona' : 'Ver persona'} close={close}>
+    {cropper.node}
     <form onSubmit={save}>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="photo-row"><Avatar person={{ name, photo_url: photo || null }} size={96} />
