@@ -6,15 +6,13 @@ import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { supabase } from "@/lib/entre-hermanos/supabase";
 import { normalizePhone } from "@/lib/entre-hermanos/directory";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { isPast, localizePost, type PublicPost } from "@/lib/posts";
 
-type Post = {
-  id: string; kind: "announcement" | "event"; slug: string; title: string; description: string; photos: string[];
-  starts_at: string | null; location: string | null; visibility: string; rsvp_enabled: boolean; capacity: number | null; seats_taken: number; max_per_person?: number;
-};
+type Post = PublicPost & { capacity: number | null; seats_taken: number; max_per_person?: number };
 
 const text = {
   es: {
-    loading: "Cargando…", missing: "No encontramos esta publicación. Puede que ya no esté disponible.",
+    loading: "Cargando…", past: "Este evento ya pasó.", missing: "No encontramos esta publicación. Puede que ya no esté disponible.",
     rsvpTitle: "Confirma tu asistencia", name: "Tu nombre", phone: "Tu teléfono", guests: "¿Cuántas personas van?", send: "Confirmar",
     ok: "¡Listo! Tu asistencia está confirmada.",
     already: "Ya te registraste en este evento.", alreadyWith: "Registrado a nombre de", people: "personas", soldOut: "Cupos agotados", soldOutText: "Ya se completó el cupo de este evento. ¡Gracias por tu interés!", tooMany: "Superaste el máximo de personas por inscripción.",
@@ -22,7 +20,7 @@ const text = {
     busy: "Hay mucho movimiento. Inténtalo de nuevo en un momento.", error: "No pudimos enviar tu confirmación. Inténtalo otra vez.", left: "cupos disponibles", home: "Volver al inicio", maxPeople: "Máximo permitido", members: "Solo para miembros de Entre Hermanos",
   },
   en: {
-    loading: "Loading…", missing: "We couldn't find this post. It may no longer be available.",
+    loading: "Loading…", past: "This event has already happened.", missing: "We couldn't find this post. It may no longer be available.",
     rsvpTitle: "Confirm your attendance", name: "Your name", phone: "Your phone", guests: "How many people are coming?", send: "Confirm",
     ok: "Done! Your attendance is confirmed.",
     already: "You already registered for this event.", alreadyWith: "Registered as", people: "people", soldOut: "Sold out", soldOutText: "This event is full. Thank you for your interest!", tooMany: "That is more than the maximum people per registration.",
@@ -35,7 +33,8 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
   const { slug } = use(params);
   const { locale } = useLocale();
   const t = text[locale === "en" ? "en" : "es"];
-  const [post, setPost] = useState<Post | null | undefined>(undefined);
+  const [raw, setPost] = useState<Post | null | undefined>(undefined);
+  const post = raw && localizePost(raw, locale);
   const [photo, setPhoto] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -53,6 +52,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
     const { data } = await supabase.rpc("eh_get_post", { p_slug: slug });
     setPost((data as Post[] | null)?.[0] ?? null);
   };
+  useEffect(() => setPhoto(0), [locale]);
   useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
@@ -78,6 +78,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
   const spotsLeft = post.capacity ? Math.max(0, post.capacity - post.seats_taken) : null;
   const maxGuests = Math.max(1, Math.min(post.max_per_person ?? 10, spotsLeft ?? 10));
   const safeGuests = Math.min(guests, maxGuests);
+  const past = post.kind === "event" && isPast(post.starts_at);
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
@@ -85,7 +86,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
       {post.photos.length > 0 && (
         <div className="mb-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={post.photos[photo]} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-md" />
+          <img src={post.photos[photo] ?? post.photos[0]} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-md" />
           {post.photos.length > 1 && (
             <div className="mt-3 flex gap-2 overflow-x-auto">
               {post.photos.map((u, i) => (
@@ -111,6 +112,8 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
       </div>
       <p className="mt-6 whitespace-pre-line text-lg leading-relaxed">{post.description}</p>
 
+      {past && <p className="mt-8 rounded-3xl border border-border bg-brand-sky/40 p-6 text-lg font-medium text-primary" role="status">{t.past}</p>}
+
       {post.rsvp_enabled && mine && (
         <div className="mt-10 space-y-3 rounded-3xl border border-border bg-brand-sky/40 p-6 sm:p-8" role="status">
           <h2 className="text-xl font-semibold text-primary">{result || t.already}</h2>
@@ -118,14 +121,14 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
           <Link href="/" className="inline-flex h-12 items-center justify-center rounded-full border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground">{t.home}</Link>
         </div>
       )}
-      {post.rsvp_enabled && !mine && spotsLeft === 0 && (
+      {post.rsvp_enabled && !past && !mine && spotsLeft === 0 && (
         <div className="mt-10 space-y-3 rounded-3xl border border-border bg-brand-sky/40 p-6 sm:p-8" role="status">
           <h2 className="text-xl font-semibold text-primary">{t.soldOut}</h2>
           <p className="text-base text-muted-foreground">{t.soldOutText}</p>
           <Link href="/" className="inline-flex h-12 items-center justify-center rounded-full border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground">{t.home}</Link>
         </div>
       )}
-      {post.rsvp_enabled && !mine && spotsLeft !== 0 && (
+      {post.rsvp_enabled && !past && !mine && spotsLeft !== 0 && (
         <form onSubmit={submit} className="mt-10 space-y-4 rounded-3xl border border-border bg-brand-sky/40 p-6 sm:p-8">
           <h2 className="text-xl font-semibold text-primary">{t.rsvpTitle}</h2>
           {spotsLeft !== null && <p className="text-sm font-medium text-brand-teal">{`${spotsLeft} ${t.left}`}</p>}

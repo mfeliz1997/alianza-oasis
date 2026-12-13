@@ -20,8 +20,6 @@ export async function LiveStreamHeroSection() {
     <LiveStreamHero
       initialState={heroState}
       heroVideoUrl={heroVideoUrl}
-      logoUrl={site.logoUrl}
-      logoAlt={site.logoAlt}
       cta={{
         ctaPrimaryHref: site.home.ctaPrimaryHref,
         ctaSecondaryHref: site.home.ctaSecondaryHref,

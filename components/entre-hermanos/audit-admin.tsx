@@ -7,6 +7,7 @@ import { DateRangeFilter, defaultRange, inRange, type Range } from '@/components
 type Entry = { id: number; created_at: string; action: string; actor_name: string; actor_email: string | null; target_name: string | null; detail: string | null };
 
 const labels: Record<string, string> = {
+  person_created: 'agregó a un hermano', person_updated: 'editó a un hermano', person_deleted: 'eliminó a un hermano',
   service_created: 'publicó un servicio', service_updated: 'editó un servicio', service_deleted: 'eliminó un servicio',
   event_created: 'creó un evento', event_updated: 'editó un evento', event_deleted: 'eliminó un evento',
   announcement_created: 'creó un anuncio', announcement_updated: 'editó un anuncio', announcement_deleted: 'eliminó un anuncio',

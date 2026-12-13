@@ -87,16 +87,21 @@ Deno.serve(async (req: Request) => {
     if (!token) return json(401, { error: 'Inicia sesión.' }, headers);
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user || user.is_anonymous) return json(401, { error: 'Inicia sesión.' }, headers);
-    const { data: post } = await supabase.from('eh_posts').select('id,church_id,kind,slug,title,starts_at,visibility,published').eq('id', body.post_id).maybeSingle();
+    const { data: post } = await supabase.from('eh_posts').select('id,church_id,kind,slug,title,starts_at,visibility,published,title_en,starts_at_en').eq('id', body.post_id).maybeSingle();
     if (!post) return json(404, { error: 'No se encontró la publicación.' }, headers);
     const { data: caller } = await supabase.from('eh_members').select('role,status').eq('church_id', post.church_id).eq('user_id', user.id).maybeSingle();
     if (!caller || caller.status !== 'approved' || !['admin', 'editor'].includes(caller.role)) return json(403, { error: 'No tienes permiso.' }, headers);
     if (!post.published || post.visibility !== 'public') return json(200, { ok: true, sent: 0, skipped: 'not-public' }, headers);
+    const startFor = (l: string): string | null => (l === 'en' && post.starts_at_en) || post.starts_at;
+    const past = (iso: string | null) => !!iso && new Date(iso).getTime() <= Date.now();
+    if (past(startFor('es')) && past(startFor('en'))) return json(200, { ok: true, sent: 0, skipped: 'past' }, headers);
     if (!(await claim('post', post.id))) return json(200, { ok: true, sent: 0, skipped: 'already-sent' }, headers);
-    const when = (l: string) => post.starts_at ? new Date(post.starts_at).toLocaleString(l === 'en' ? 'en-US' : 'es-US', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '';
-    const sent = await send(await subscribers(post.church_id), l => ({
-      title: (post.kind === 'event' ? (l === 'en' ? 'New event: ' : 'Nuevo evento: ') : (l === 'en' ? 'Announcement: ' : 'Anuncio: ')) + post.title,
-      body: post.starts_at ? when(l) : (l === 'en' ? 'Tap to learn more.' : 'Toca para ver más.'),
+    const when = (l: string) => startFor(l) ? new Date(startFor(l)!).toLocaleString(l === 'en' ? 'en-US' : 'es-US', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '';
+    // No se avisa en un idioma cuya hora ya pasó.
+    const audience = (await subscribers(post.church_id)).filter(s => !past(startFor(s.locale)));
+    const sent = await send(audience, l => ({
+      title: (post.kind === 'event' ? (l === 'en' ? 'New event: ' : 'Nuevo evento: ') : (l === 'en' ? 'Announcement: ' : 'Anuncio: ')) + ((l === 'en' && post.title_en) || post.title),
+      body: startFor(l) ? when(l) : (l === 'en' ? 'Tap to learn more.' : 'Toca para ver más.'),
       url: `${SITE}/eventos/${post.slug}`,
     }));
     return json(200, { ok: true, sent }, headers);

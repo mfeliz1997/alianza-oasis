@@ -7,8 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
-
-type Ev = { id: string; slug: string; title: string; photos: string[]; starts_at: string; location: string | null; rsvp_enabled: boolean };
+import { postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 const SEEN_KEY = "event-popup-seen";
 const text = {
@@ -23,7 +22,7 @@ export function EventPopup() {
   const { locale } = useLocale();
   const t = text[locale === "en" ? "en" : "es"];
   const path = usePathname();
-  const [events, setEvents] = useState<Ev[]>([]);
+  const [events, setEvents] = useState<PublicPost[]>([]);
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -31,33 +30,31 @@ export function EventPopup() {
   useEffect(() => {
     if (path !== "/" || !supabase) return;
     let timer: number | undefined;
-    const since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
     void supabase
       .from("eh_posts")
-      .select("id,slug,title,photos,starts_at,location,rsvp_enabled")
+      .select("*")
       .eq("church_id", churchId)
       .eq("published", true)
       .eq("kind", "event")
       .eq("visibility", "public")
-      .gte("starts_at", since)
-      .order("starts_at", { ascending: true })
-      .limit(5)
+      .gte("starts_at", postsSince())
+      .order("created_at", { ascending: false })
+      .limit(100)
       .then(({ data }) => {
         const seen = seenIds();
-        const fresh = ((data as Ev[]) ?? []).filter((e) => !seen.includes(e.id)).slice(0, 3);
+        const fresh = upcomingPosts((data as PublicPost[]) ?? [], locale).filter((e) => !seen.includes(e.id)).slice(0, 3);
         if (!fresh.length) return;
         setEvents(fresh);
-        timer = window.setTimeout(() => setOpen(true), 2000);
+        // Se marca como visto al mostrarse, aunque la persona se vaya sin cerrarlo.
+        timer = window.setTimeout(() => {
+          setOpen(true);
+          try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, ...fresh.map((e) => e.id)])].slice(-50))); } catch {}
+        }, 2000);
       });
     return () => window.clearTimeout(timer);
-  }, [path]);
+  }, [path, locale]);
 
-  const close = useCallback(() => {
-    setOpen(false);
-    const seen = new Set(seenIds());
-    events.forEach((e) => seen.add(e.id));
-    try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-50))); } catch {}
-  }, [events]);
+  const close = useCallback(() => setOpen(false), []);
 
   // Avisa al resto de la página (p. ej. a la petición de notificaciones) para no mostrar dos ventanas a la vez.
   useEffect(() => {
@@ -114,7 +111,7 @@ export function EventPopup() {
             </div>
             <div className="space-y-3 p-6 pb-7">
               <h2 className="text-2xl font-semibold leading-tight tracking-tight text-primary">{ev.title}</h2>
-              <p className="flex items-center gap-2 font-medium capitalize text-brand-teal"><CalendarDays className="h-5 w-5 shrink-0" aria-hidden />{fmt(ev.starts_at)}</p>
+              <p className="flex items-center gap-2 font-medium capitalize text-brand-teal"><CalendarDays className="h-5 w-5 shrink-0" aria-hidden />{fmt(ev.starts_at!)}</p>
               {ev.location && <p className="flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" aria-hidden />{ev.location}</p>}
               <Link href={`/eventos/${ev.slug}`} onClick={close} className="mt-2 flex h-14 w-full items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground transition hover:bg-primary/90">
                 {ev.rsvp_enabled ? t.rsvp : t.more}

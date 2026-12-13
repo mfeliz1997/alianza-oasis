@@ -10,7 +10,8 @@ import { PostsEventsList } from "./PostsEventsList";
 import type { SanityEvent } from "@/types/sanity";
 
 export async function EventsList() {
-  const events = await getUpcomingEvents();
+  // La respuesta del CMS va en caché: se vuelve a filtrar por hora.
+  const events = (await getUpcomingEvents()).filter((e: SanityEvent) => new Date(e.startDate).getTime() > Date.now());
   const locale = await getServerLocale();
   const t = getMessages(locale);
   const dateLocale = locale === "en" ? enUS : es;

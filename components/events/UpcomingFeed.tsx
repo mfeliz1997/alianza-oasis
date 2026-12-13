@@ -5,13 +5,9 @@ import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { isPast, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 export type CmsEvent = { id: string; title: string; startDate: string; imageUrl: string | null; imageAlt: string };
-
-type Post = {
-  id: string; kind: "announcement" | "event"; slug: string; title: string; description: string; photos: string[];
-  starts_at: string | null; location: string | null; visibility: "public" | "members" | "link"; rsvp_enabled: boolean;
-};
 
 type Item = {
   id: string; title: string; date: string | null; image: string | null; imageAlt: string; badge: string | null;
@@ -27,27 +23,25 @@ const text = {
 export function UpcomingFeed({ cms, eyebrow, title, viewAll, empty }: { cms: CmsEvent[]; eyebrow: string; title: string; viewAll: string; empty: string }) {
   const { locale } = useLocale();
   const t = text[locale === "en" ? "en" : "es"];
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<PublicPost[]>([]);
 
   useEffect(() => {
     if (!supabase) return;
-    // El evento se muestra hasta que termina su día (medianoche, hora local).
-    const since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
     void supabase
       .from("eh_posts")
-      .select("id,kind,slug,title,description,photos,starts_at,location,visibility,rsvp_enabled")
+      .select("*")
       .eq("church_id", churchId)
       .eq("published", true)
       .neq("visibility", "link")
-      .or(`starts_at.is.null,starts_at.gte.${since}`)
-      .order("starts_at", { ascending: true, nullsFirst: false })
-      .limit(20)
-      .then(({ data }) => setPosts((data as Post[]) ?? []));
+      .or(`starts_at.is.null,starts_at.gte.${postsSince()}`)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data }) => setPosts((data as PublicPost[]) ?? []));
   }, []);
 
   const items: Item[] = [
-    ...cms.map<Item>((e) => ({ id: `cms-${e.id}`, title: e.title, date: e.startDate, image: e.imageUrl, imageAlt: e.imageAlt, badge: null, members: false })),
-    ...posts.map<Item>((p) => ({
+    ...cms.filter((e) => !isPast(e.startDate)).map<Item>((e) => ({ id: `cms-${e.id}`, title: e.title, date: e.startDate, image: e.imageUrl, imageAlt: e.imageAlt, badge: null, members: false })),
+    ...upcomingPosts(posts, locale).map<Item>((p) => ({
       id: p.id, title: p.title, date: p.starts_at, image: p.photos[0] ?? null, imageAlt: "", badge: p.kind === "event" ? t.event : t.news,
       members: p.visibility === "members", description: p.description, location: p.location, href: `/eventos/${p.slug}`, cta: p.rsvp_enabled ? t.rsvp : t.more,
     })),

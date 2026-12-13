@@ -7,8 +7,8 @@ import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
 const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-const DISMISS_KEY = "push-dismissed-at";
-const DISMISS_DAYS = 30;
+const ASKED_KEY = "push-asked-on"; // día en que se preguntó por última vez
+const today = () => new Date().toLocaleDateString("en-CA");
 
 const text = {
   es: { title: "¿Quieres enterarte primero?", body: "Te avisamos de los eventos nuevos y antes de cada servicio. Puedes quitarlo cuando quieras.", yes: "Sí, avísame", no: "Ahora no", done: "¡Listo! Te avisaremos.", denied: "Las notificaciones están bloqueadas en tu navegador." },
@@ -31,7 +31,7 @@ async function subscribe(locale: string) {
   return data === "ok";
 }
 
-/** Pide permiso para notificaciones (una vez, sin molestar) y registra el aparato. */
+/** Pide permiso como máximo una vez al día. Si ya aceptó, no vuelve a salir mientras no quite el permiso. */
 export function NotificationPrompt() {
   const { locale } = useLocale();
   const t = text[locale === "en" ? "en" : "es"];
@@ -44,23 +44,24 @@ export function NotificationPrompt() {
     if (skip || !VAPID || !supabase || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
     if (Notification.permission === "granted") { void subscribe(locale).catch(() => {}); return; } // ya aceptó: solo mantener el registro al día
     if (Notification.permission === "denied") return;
-    const last = Number(localStorage.getItem(DISMISS_KEY) || 0);
-    if (Date.now() - last < DISMISS_DAYS * 86400000) return;
+    if (localStorage.getItem(ASKED_KEY) === today()) return;
     // No tapa la primera impresión ni se encima con el popover del evento: si está abierto, espera a que se cierre.
     let id = 0;
+    // Se anota al mostrarse: si la persona no toca nada, tampoco vuelve a salir hoy.
+    const open = () => { if (Notification.permission !== "default") return; localStorage.setItem(ASKED_KEY, today()); setShow(true); };
     const reveal = () => {
-      if (document.documentElement.dataset.popup === "open") { window.addEventListener("popup:closed", () => { id = window.setTimeout(() => setShow(true), 1500); }, { once: true }); return; }
-      setShow(true);
+      if (document.documentElement.dataset.popup === "open") { window.addEventListener("popup:closed", () => { id = window.setTimeout(open, 1500); }, { once: true }); return; }
+      open();
     };
     id = window.setTimeout(reveal, 12000);
     return () => window.clearTimeout(id);
   }, [skip, locale]);
 
-  const dismiss = () => { localStorage.setItem(DISMISS_KEY, String(Date.now())); setShow(false); };
+  const dismiss = () => setShow(false);
   const accept = async () => {
     try {
       const perm = await Notification.requestPermission();
-      if (perm !== "granted") { setMsg(t.denied); localStorage.setItem(DISMISS_KEY, String(Date.now())); window.setTimeout(() => setShow(false), 3500); return; }
+      if (perm !== "granted") { setMsg(t.denied); window.setTimeout(() => setShow(false), 3500); return; }
       await subscribe(locale);
       setMsg(t.done);
     } catch { setMsg(""); }

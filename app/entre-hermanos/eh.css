@@ -712,9 +712,46 @@
 .eh-app .post-thumb { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--brand-sky); font-size: 26px; flex-shrink: 0; }
 .eh-app .post-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .eh-app .radio-options.stacked { flex-direction: column; align-items: flex-start; }
-.eh-app .admin-tabs { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
-.eh-app .admin-tabs button { min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; font-weight: 600; }
-.eh-app .admin-tabs button[aria-pressed="true"] { background: var(--brand-navy); border-color: var(--brand-navy); color: #fff; }
+.eh-app .admin-nav { position: sticky; top: 60px; z-index: 20; display: flex; gap: 4px; margin: 0 0 16px; padding: 6px; overflow-x: auto; scrollbar-width: none; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 4px 18px rgba(30,58,95,.08); }
+.eh-app .admin-nav::-webkit-scrollbar { display: none; }
+.eh-app .admin-nav button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: transparent; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .2s, color .2s; }
+.eh-app .admin-nav button:hover { background: var(--brand-sky); color: var(--brand-navy); }
+.eh-app .admin-nav button[aria-current="page"] { background: var(--brand-navy); color: #fff; }
+.eh-app .admin-nav button:focus-visible { outline-offset: -3px; }
+@media (min-width: 640px) { .eh-app .admin-nav { top: 78px; } }
+
+/* ---------- Directorio de hermanos ---------- */
+.eh-app .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.eh-app .roster { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.eh-app .roster:empty { display: none; }
+.eh-app .roster li { display: flex; align-items: center; background: #fff; }
+.eh-app .roster li + li { border-top: 1px solid var(--line); }
+.eh-app .roster-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; background: transparent; text-align: left; }
+.eh-app button.roster-main:hover { background: var(--brand-sky); }
+.eh-app .roster-main:focus-visible { outline-offset: -3px; }
+.eh-app .roster-name { flex: 1 1 160px; min-width: 0; display: grid; line-height: 1.35; }
+.eh-app .roster-name small { font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
+.eh-app .roster-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.eh-app .roster-tags .tag { font-style: normal; font-size: 13px; padding: 2px 10px; }
+.eh-app .tag.account { background: #e5f5ec; color: #1f6b45; }
+.eh-app .roster-actions { display: flex; gap: 4px; padding-right: 10px; }
+.eh-app .roster-actions a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--brand-teal); }
+.eh-app .roster-actions a:hover { background: var(--brand-sky); }
+.eh-app .pending-row { background: #fffaf0 !important; }
+.eh-app .sync-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 16px 0; padding: 18px 20px; border: 1.5px solid #ecd08a; border-radius: 20px; background: #fff8e6; color: #6b4e00; }
+.eh-app .sync-alert > div { flex: 1 1 240px; display: grid; min-width: 0; }
+.eh-app .sync-alert span { font-size: 16px; overflow-wrap: anywhere; }
+.eh-app .nav-count { min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--brand-gold); color: #fff; font-style: normal; font-size: 13px; line-height: 22px; text-align: center; }
+.eh-app .import-steps { padding-left: 22px; margin: 0 0 16px; font-size: 17px; }
+.eh-app .import-preview { overflow-x: auto; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.eh-app .import-preview table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.eh-app .import-preview th, .eh-app .import-preview td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.eh-app .import-problems { padding-left: 22px; font-size: 15px; color: #7a5a00; }
+.eh-app .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.eh-app .chip { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line) !important; background: #fff; font-size: 15px; font-weight: 600; }
+.eh-app .chip[aria-pressed="true"] { background: var(--brand-navy); border-color: var(--brand-navy) !important; color: #fff; }
+.eh-app .chip-add { display: flex; gap: 8px; }
+.eh-app .chip-add input { flex: 1; min-width: 0; }
 
 /* ---------- Nueva publicación: modal moderno ---------- */
 .eh-app .modal.wide { width: min(760px, calc(100% - 24px)); border-radius: 28px; padding: 28px; }

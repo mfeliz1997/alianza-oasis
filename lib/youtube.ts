@@ -4,6 +4,7 @@ import {
   getNextService,
   type NextService,
 } from "./service-schedule";
+import { getPageLive } from "./youtube-live";
 
 export type YouTubeLiveStatus = {
   isLive: boolean;
@@ -106,40 +107,6 @@ export async function getChannelLiveStatus(
     if (videoLive.isLive) return videoLive;
   }
 
-  const searchUrl = new URL("https://www.googleapis.com/youtube/v3/search");
-  searchUrl.searchParams.set("part", "snippet");
-  searchUrl.searchParams.set("channelId", channelId);
-  searchUrl.searchParams.set("eventType", "live");
-  searchUrl.searchParams.set("type", "video");
-  searchUrl.searchParams.set("maxResults", "1");
-  searchUrl.searchParams.set("key", apiKey);
-
-  const searchRes = await fetch(searchUrl.toString(), {
-    next: { revalidate: 30 },
-  });
-
-  if (!searchRes.ok) {
-    return { isLive: false, videoId: preferredVideoId ?? null };
-  }
-
-  const searchData = (await searchRes.json()) as {
-    items?: Array<{
-      id?: { videoId?: string };
-      snippet?: { title?: string; liveBroadcastContent?: string };
-    }>;
-  };
-
-  const liveItem = searchData.items?.[0];
-  const videoId = liveItem?.id?.videoId;
-
-  if (videoId && liveItem?.snippet?.liveBroadcastContent === "live") {
-    return {
-      isLive: true,
-      videoId,
-      title: liveItem.snippet.title,
-    };
-  }
-
   return { isLive: false, videoId: preferredVideoId ?? null };
 }
 
@@ -240,9 +207,8 @@ export async function resolveLiveStreamHeroState(
   async function tryLiveFromYouTube(
     title: string = siteContent.youtube.liveTitle
   ): Promise<LiveStreamHeroState | null> {
-    if (!channelId) return null;
-    const yt = await getChannelLiveStatus(channelId);
-    if (yt.isLive && yt.videoId) {
+    const yt = await getPageLive(process.env.YOUTUBE_CHANNEL_HANDLE ?? siteContent.youtube.channelHandle);
+    if (yt) {
       const active = getActiveStreamableService();
       return {
         mode: "live",
@@ -305,6 +271,9 @@ export async function resolveLiveStreamHeroState(
   }
 
   if (now < start) {
+    // Un envivo que ya está al aire gana sobre la cuenta regresiva del programado.
+    const current = await tryLiveFromYouTube();
+    if (current) return current;
     return {
       mode: "countdown",
       targetDate: scheduled.scheduledStart,

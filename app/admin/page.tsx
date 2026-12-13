@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { CalendarDays, ClipboardList, Eye, EyeOff, History, KeyRound, Mail, Users } from 'lucide-react';
+import { ChurchPeople, MissingAccounts } from '@/components/entre-hermanos/church-people';
 import { MembershipAccess } from '@/components/entre-hermanos/membership-access';
 import { PhotoDropzone } from '@/components/entre-hermanos/photo-dropzone';
 import { ZonePicker } from '@/components/entre-hermanos/zone-picker';
@@ -121,6 +122,17 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
   </Modal>;
 }
 
+type Tab = 'posts' | 'registrations' | 'messages' | 'church' | 'people' | 'audit';
+// El menú del panel: cada opción dice quién puede verla (el servidor lo vuelve a comprobar).
+const tabs: { id: Tab; label: string; icon: typeof Users; show: 'all' | 'edit' | 'admin' }[] = [
+  { id: 'posts', label: 'Eventos y anuncios', icon: CalendarDays, show: 'all' },
+  { id: 'registrations', label: 'Registros', icon: ClipboardList, show: 'all' },
+  { id: 'messages', label: 'Mensajes', icon: Mail, show: 'all' },
+  { id: 'church', label: 'Hermanos', icon: Users, show: 'edit' },
+  { id: 'people', label: 'Cuentas y accesos', icon: KeyRound, show: 'all' },
+  { id: 'audit', label: 'Auditoría', icon: History, show: 'admin' },
+];
+
 export default function AdminPage() {
   const remote = useRemoteDirectory();
   const myRole = remote.member?.status === 'approved' ? remote.member.role : 'member';
@@ -130,6 +142,8 @@ export default function AdminPage() {
   const [people, setPeople] = useState<Person[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
+  // Cuentas que ya tienen ficha en Hermanos (null = no se sabe, no se avisa).
+  const [linked, setLinked] = useState<string[] | null>(null);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Person | null>(null);
   const [newName, setNewName] = useState('');
@@ -137,7 +151,7 @@ export default function AdminPage() {
   const [created, setCreated] = useState<{ code: string; name: string; phone: string } | null>(null);
   const [staff, setStaff] = useState({ name: '', email: '', password: '', role: 'editor' });
   const [showPass, setShowPass] = useState(false);
-  const [tab, setTab] = useState<'people' | 'posts' | 'registrations' | 'messages' | 'audit'>('posts');
+  const [tab, setTab] = useState<Tab>('posts');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -149,11 +163,14 @@ export default function AdminPage() {
       supabase.from('eh_invitations').select('id,label,phone,uses,max_uses,expires_at,revoked_at').eq('church_id', churchId).order('created_at', { ascending: false }),
     ]);
     if (p.error || s.error || i.error) throw new Error('No pudimos cargar la lista. Inténtalo de nuevo.');
+    const l = await supabase.from('eh_people').select('user_id').eq('church_id', churchId).not('user_id', 'is', null).limit(2000);
     setPeople(p.data || []); setServices(s.data || []); setInvites(i.data || []);
+    setLinked(l.error ? null : l.data.map(x => x.user_id as string));
   }, []);
   const run = async (action: () => Promise<void>) => { setBusy(true); setError(''); setMessage(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar la acción.'); } finally { setBusy(false); } };
   useEffect(() => { if (allowed) void run(load); }, [allowed, load]);
   const shown = useMemo(() => { const q = query.trim().toLowerCase(); return people.filter(p => !q || `${p.name} ${p.phone || ''} ${p.email || ''}`.toLowerCase().includes(q)); }, [people, query]);
+  const missing = canEdit && linked ? people.filter(p => p.status === 'approved' && !linked.includes(p.user_id)) : [];
   const activeInvites = invites.filter(i => !i.revoked_at && i.uses < i.max_uses && new Date(i.expires_at).getTime() > Date.now());
   const rpc = (fn: string, args: Record<string, unknown>, fail: string) => run(async () => { const { error: err } = await supabase!.rpc(fn, args); if (err) throw new Error(err.message || fail); await load(); await remote.reload(); });
 
@@ -166,13 +183,16 @@ export default function AdminPage() {
 
   return <>{top}
     <main className="directory-main admin-main">
+      <nav className="admin-nav" aria-label="Secciones del panel">{tabs.filter(x => x.show === 'all' || (x.show === 'edit' ? canEdit : isAdmin)).map(({ id, label, icon: Icon }) =>
+        <button type="button" key={id} aria-current={tab === id ? 'page' : undefined} onClick={e => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }}><Icon size={18} aria-hidden />{label}{id === 'church' && missing.length > 0 && <em className="nav-count" aria-label={`${missing.length} sin ficha`}>{missing.length}</em>}</button>)}</nav>
       <section className="intro"><h1>Administración</h1>
-        <p>Tu rol: <strong>{roleNames[myRole]}</strong>. {isAdmin ? 'Puedes hacerlo todo.' : canEdit ? 'Puedes editar personas y crear códigos.' : 'Solo puedes ver la información.'}</p>
+        <p>Tu rol: <strong>{roleNames[myRole]}</strong>. {isAdmin ? 'Puedes hacerlo todo.' : canEdit ? 'Puedes publicar eventos y anuncios, editar hermanos y accesos.' : 'Solo puedes ver la información.'}</p>
         <div className="admin-actions"><a className="button secondary" href="/entre-hermanos">Ver el directorio</a><button className="button secondary" onClick={() => void supabase?.auth.signOut()}>Salir</button></div>
       </section>
       {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="notice" role="status">{message}</p>}
 
-      <div className="admin-tabs" role="group" aria-label="Secciones"><button aria-pressed={tab === 'posts'} onClick={() => setTab('posts')}>Eventos y anuncios</button><button aria-pressed={tab === 'registrations'} onClick={() => setTab('registrations')}>Registros</button><button aria-pressed={tab === 'messages'} onClick={() => setTab('messages')}>Mensajes</button><button aria-pressed={tab === 'people'} onClick={() => setTab('people')}>Personas y accesos</button>{isAdmin && <button aria-pressed={tab === 'audit'} onClick={() => setTab('audit')}>Auditoría</button>}</div>
+      {(tab === 'church' || tab === 'people') && <MissingAccounts missing={missing} done={async () => { await load(); setMessage('Hermanos actualizado.'); }} />}
+      {tab === 'church' && canEdit && <ChurchPeople isAdmin={isAdmin} accounts={people} changed={load} />}
       {tab === 'registrations' && <RegistrationsAdmin />}
       {tab === 'messages' && <MessagesAdmin canEdit={canEdit} />}
       {tab === 'audit' && isAdmin && <AuditAdmin />}
@@ -210,7 +230,7 @@ export default function AdminPage() {
           <div className="password-box"><input id="staff-password" type={showPass ? 'text' : 'password'} required minLength={8} maxLength={72} autoComplete="new-password" value={staff.password} onChange={e => setStaff({ ...staff, password: e.target.value })} /><button type="button" className="eye-button" aria-label={showPass ? 'Ocultar contraseña' : 'Ver contraseña'} aria-pressed={showPass} onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={24} /> : <Eye size={24} />}</button></div>
           <label className="field">Qué puede hacer<select value={staff.role} onChange={e => setStaff({ ...staff, role: e.target.value })}>
             <option value="viewer">Solo ver — mira las personas, no cambia nada</option>
-            <option value="editor">Editor — edita personas y crea códigos</option>
+            <option value="editor">Editor — publica anuncios y edita hermanos y accesos</option>
             </select></label>
           <button className="button primary" disabled={busy}>Crear cuenta</button>
         </form></section>}
@@ -224,7 +244,7 @@ export default function AdminPage() {
             <div className="person-info"><strong>{p.name}{mine && ' (tú)'}</strong><span>{p.phone || 'Sin teléfono'}{p.email ? ` · ${p.email}` : ''}</span>
               {services.find(s => s.user_id === p.user_id)?.title && <span>{services.find(s => s.user_id === p.user_id)!.category}: {services.find(s => s.user_id === p.user_id)!.title}</span>}</div>
             <div className="person-tags"><span className={`tag ${p.status}`}>{statusNames[p.status] || p.status}</span>
-              {isAdmin && !mine ? <select aria-label={`Rol de ${p.name}`} value={p.role} disabled={busy} onChange={e => void rpc('eh_set_role', { p_church: churchId, p_user: p.user_id, p_role: e.target.value }, 'No se pudo cambiar el rol.')}>{Object.entries(roleNames).filter(([v]) => v !== 'admin').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> : <span className="tag">{roleNames[p.role] || p.role}</span>}</div>
+              {isAdmin && !mine ? <select aria-label={`Rol de ${p.name}`} value={p.role} disabled={busy} onChange={e => void rpc('eh_set_role', { p_church: churchId, p_user: p.user_id, p_role: e.target.value }, 'No se pudo cambiar el rol.')}>{Object.entries(roleNames).filter(([v]) => v !== 'admin').map(([v, l]) => <option key={v} value={v} disabled={v !== 'member' && v !== p.role && !p.email}>{l}{v !== 'member' && !p.email ? ' (necesita cuenta con correo)' : ''}</option>)}</select> : <span className="tag">{roleNames[p.role] || p.role}</span>}</div>
             <div className="person-actions"><button className="button secondary" onClick={() => setEditing(p)}>{canEdit ? 'Editar' : 'Ver'}</button>
               {canEdit && !mine && p.role !== 'admin' && (p.status === 'approved'
                 ? <button className="button secondary" disabled={busy} onClick={() => void rpc('eh_review_membership', { p_church: churchId, p_user: p.user_id, p_status: 'suspended' }, 'No se pudo desactivar.')}>Desactivar</button>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Globe2, ImagePlus, Link2, Lock, Megaphone, Users, X } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
+import { isPast } from '@/lib/posts';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { DateRangeFilter, DateTimePicker, defaultRange, inRange, type Range } from '@/components/entre-hermanos/date-picker';
@@ -12,6 +13,7 @@ export type Post = {
   id: string; kind: 'announcement' | 'event'; slug: string; title: string; description: string; photos: string[];
   starts_at: string | null; location: string | null; visibility: 'public' | 'members' | 'link';
   rsvp_enabled: boolean; capacity: number | null; max_per_person?: number; published: boolean; created_at: string;
+  title_en?: string | null; description_en?: string | null; photos_en?: string[] | null; starts_at_en?: string | null; location_en?: string | null;
 };
 type Rsvp = { post_id: string; name: string; phone: string; guests: number; created_at: string };
 
@@ -44,15 +46,25 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
   const [maxPer, setMaxPer] = useState(String(post?.max_per_person ?? 10));
   const [published, setPublished] = useState(post?.published ?? true);
   const [notify, setNotify] = useState(true);
+  const [lang, setLang] = useState<'es' | 'en'>('es');
+  const [titleEn, setTitleEn] = useState(post?.title_en || '');
+  const [descriptionEn, setDescriptionEn] = useState(post?.description_en || '');
+  const [photosEn, setPhotosEn] = useState<string[]>(post?.photos_en || []);
+  const [startsAtEn, setStartsAtEn] = useState(toLocalInput(post?.starts_at_en || null));
+  const [locationEn, setLocationEn] = useState(post?.location_en || '');
   const [uploading, setUploading] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const cropper = usePhotoCropper();
 
+  const en = lang === 'en';
+  const shownPhotos = en ? photosEn : photos;
+  const setShownPhotos = en ? setPhotosEn : setPhotos;
+
   const upload = async (files: FileList | File[] | null) => {
     if (!files || !supabase) return;
-    const list = Array.from(files).filter(f => f.type.startsWith('image/')).slice(0, 10 - photos.length);
+    const list = Array.from(files).filter(f => f.type.startsWith('image/')).slice(0, 10 - shownPhotos.length);
     if (!list.length) return;
     setError(''); setUploading(n => n + list.length);
     for (const file of list) {
@@ -63,21 +75,26 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
         const { error: up } = await supabase.storage.from('eh-events').upload(path, await shrinkImage(cropped), { contentType: 'image/jpeg' });
         if (up) throw new Error('No se pudo subir una foto.');
         const url = supabase.storage.from('eh-events').getPublicUrl(path).data.publicUrl;
-        setPhotos(p => [...p, url]);
+        setShownPhotos(p => [...p, url]);
       } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir la foto.'); }
       finally { setUploading(n => n - 1); }
     }
   };
-  const move = (i: number, to: number) => setPhotos(p => { const a = [...p]; const [x] = a.splice(i, 1); a.splice(to, 0, x); return a; });
+  const move = (i: number, to: number) => setShownPhotos(p => { const a = [...p]; const [x] = a.splice(i, 1); a.splice(to, 0, x); return a; });
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
-    if (kind === 'event' && !startsAt) { setError('Elige el día y la hora del evento.'); return; }
+    // La otra pestaña no está en pantalla, así que se valida aquí.
+    if (title.trim().length < 3 || !description.trim()) { setLang('es'); setError('Escribe el título y la descripción en español.'); return; }
+    if (titleEn.trim() && titleEn.trim().length < 3) { setLang('en'); setError('El título en inglés necesita al menos 3 letras.'); return; }
+    if (kind === 'event' && !startsAt) { setLang('es'); setError('Elige el día y la hora del evento.'); return; }
     setBusy(true); setError('');
     const { data: savedId, error: err } = await supabase.rpc('eh_save_post', { p_church: churchId, p_post: {
       id: post?.id || null, kind, title, description, photos, location, visibility, published,
       starts_at: startsAt ? new Date(startsAt).toISOString() : null,
+      title_en: titleEn, description_en: descriptionEn, photos_en: photosEn, location_en: locationEn,
+      starts_at_en: startsAtEn ? new Date(startsAtEn).toISOString() : null,
       rsvp_enabled: kind === 'event' && rsvp, capacity: kind === 'event' && rsvp && capacity ? Number(capacity) : null, max_per_person: Number(maxPer),
     } });
     setBusy(false);
@@ -99,28 +116,36 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
         <button type="button" aria-pressed={kind === 'announcement'} onClick={() => setKind('announcement')}><Megaphone size={18} />Anuncio</button>
       </div>
 
-      <label className="field">Título<input required minLength={3} maxLength={120} value={title} onChange={e => setTitle(e.target.value)} placeholder={kind === 'event' ? 'Ej. Cena de hermanos' : 'Ej. Nueva clase de inglés'} /></label>
-      <label className="field">Descripción<textarea required rows={4} maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} /></label>
+      <div className="seg big" role="group" aria-label="Idioma de la publicación">
+        <button type="button" aria-pressed={!en} disabled={uploading > 0} onClick={() => setLang('es')}>Español</button>
+        <button type="button" aria-pressed={en} disabled={uploading > 0} onClick={() => setLang('en')}>English (opcional){titleEn || photosEn.length ? ' ✓' : ''}</button>
+      </div>
+      {en && <p className="notice">Lo que dejes vacío aquí se muestra con la versión en español.</p>}
 
-      <div className="field">Fotos
+      <label className="field">{en ? 'Title' : 'Título'}<input key={`t-${lang}`} maxLength={120} value={en ? titleEn : title} onChange={e => (en ? setTitleEn : setTitle)(e.target.value)} placeholder={en ? (title || 'E.g. Family dinner') : kind === 'event' ? 'Ej. Cena de hermanos' : 'Ej. Nueva clase de inglés'} /></label>
+      <label className="field">{en ? 'Description' : 'Descripción'}<textarea key={`d-${lang}`} rows={4} maxLength={2000} value={en ? descriptionEn : description} onChange={e => (en ? setDescriptionEn : setDescription)(e.target.value)} /></label>
+
+      <div className="field">{en ? 'Fotos en inglés' : 'Fotos'}
         <div className={`dropzone${dragging ? ' over' : ''}`}
           onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
           onDrop={e => { e.preventDefault(); setDragging(false); void upload(e.dataTransfer.files); }}>
           <ImagePlus size={30} aria-hidden />
-          <p><strong>Arrastra tus fotos aquí</strong><br />o toca para elegirlas · hasta 10</p>
-          <input type="file" accept="image/*" multiple aria-label="Elegir fotos" disabled={photos.length >= 10} onChange={e => { void upload(e.target.files); e.target.value = ''; }} />
+          <p><strong>Arrastra tus fotos aquí</strong><br />o toca para elegirlas · hasta 10{en && <><br />Si no pones ninguna, se usan las de español</>}</p>
+          <input type="file" accept="image/*" multiple aria-label="Elegir fotos" disabled={shownPhotos.length >= 10} onChange={e => { void upload(e.target.files); e.target.value = ''; }} />
         </div>
-        {(photos.length > 0 || uploading > 0) && <div className="photo-grid">
-          {photos.map((u, i) => <div className="photo-thumb" key={u}><img src={u} alt="" />{i === 0 && <em>Portada</em>}
-            <div className="photo-tools">{i > 0 && <button type="button" aria-label="Mover antes" onClick={() => move(i, i - 1)}>←</button>}{i < photos.length - 1 && <button type="button" aria-label="Mover después" onClick={() => move(i, i + 1)}>→</button>}</div>
-            <button type="button" className="photo-x" aria-label="Quitar foto" onClick={() => setPhotos(photos.filter(x => x !== u))}><X size={14} /></button></div>)}
+        {(shownPhotos.length > 0 || uploading > 0) && <div className="photo-grid">
+          {shownPhotos.map((u, i) => <div className="photo-thumb" key={u}><img src={u} alt="" />{i === 0 && <em>Portada</em>}
+            <div className="photo-tools">{i > 0 && <button type="button" aria-label="Mover antes" onClick={() => move(i, i - 1)}>←</button>}{i < shownPhotos.length - 1 && <button type="button" aria-label="Mover después" onClick={() => move(i, i + 1)}>→</button>}</div>
+            <button type="button" className="photo-x" aria-label="Quitar foto" onClick={() => setShownPhotos(shownPhotos.filter(x => x !== u))}><X size={14} /></button></div>)}
           {Array.from({ length: uploading }, (_, i) => <div className="photo-thumb loading" key={`l${i}`} />)}
         </div>}
       </div>
 
-      {kind === 'event' && <div className="field">Día y hora<DateTimePicker value={startsAt} onChange={setStartsAt} />
-        <small>Cuando pase ese día, el evento deja de aparecer en la página.</small></div>}
-      <label className="field">Lugar (opcional)<input maxLength={160} value={location} onChange={e => setLocation(e.target.value)} placeholder="Iglesia, 141 Audubon Ave" /></label>
+      <div className="field">{en ? 'Día y hora en inglés (solo si es diferente)' : kind === 'event' ? 'Día y hora' : 'Día y hora (opcional)'}
+        <DateTimePicker key={lang} value={en ? startsAtEn : startsAt} onChange={en ? setStartsAtEn : setStartsAt} />
+        {(en ? startsAtEn : kind === 'announcement' && startsAt) && <button type="button" className="text-button" onClick={() => (en ? setStartsAtEn : setStartsAt)('')}>Quitar fecha</button>}
+        <small>{en ? 'Si no la pones, usa la misma de español.' : 'Cuando llegue esa hora deja de aparecer en la página.'}</small></div>
+      <label className="field">{en ? 'Place (optional)' : 'Lugar (opcional)'}<input key={`l-${lang}`} maxLength={160} value={en ? locationEn : location} onChange={e => (en ? setLocationEn : setLocation)(e.target.value)} placeholder={en ? (location || 'Church, 141 Audubon Ave') : 'Iglesia, 141 Audubon Ave'} /></label>
 
       {kind === 'event' && <div className="option-card">
         <Switch checked={rsvp} onChange={setRsvp} label="Pedir que confirmen asistencia" hint="La gente se registra con su nombre y teléfono (RSVP)." />
@@ -164,8 +189,7 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
   }, []);
   useEffect(() => { void load(); }, [load]);
   const count = (id: string) => rsvps.filter(r => r.post_id === id).reduce((n, r) => n + r.guests, 0);
-  const startOfToday = new Date().setHours(0, 0, 0, 0);
-  const finished = (p: Post) => p.kind === 'event' && !!p.starts_at && new Date(p.starts_at).getTime() < startOfToday;
+  const finished = (p: Post) => isPast(p.starts_at) && isPast(p.starts_at_en || p.starts_at);
   const remove = async (post: Post) => {
     if (!supabase || !window.confirm(`¿Borrar "${post.title}"? No se puede deshacer.`)) return;
     setBusy(true); setError('');
@@ -174,12 +198,12 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
     if (err) setError(err.message); else await load();
   };
   return <section className="admin-card"><h2>Eventos y anuncios</h2>
-    <p>Lo que publiques aquí aparece en la página principal según quién quieras que lo vea. Los eventos desaparecen solos cuando pasa su día.</p>
+    <p>Lo que publiques aquí aparece en la página principal según quién quieras que lo vea. Lo que tiene fecha desaparece solo cuando llega su hora.</p>
     {canEdit && <button className="button primary" onClick={() => setEditing('new')}>Nueva publicación</button>}
     {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="notice" role="status">{message}</p>}
     <div className="people-list">{posts.map(p => <article className="person-row" key={p.id} style={finished(p) ? { opacity: .65 } : undefined}>
       <span className="post-thumb" aria-hidden="true">{p.photos[0] ? <img src={p.photos[0]} alt="" /> : p.kind === 'event' ? '📅' : '📢'}</span>
-      <div className="person-info"><strong>{p.title}</strong><span>{p.kind === 'event' ? when(p.starts_at) : 'Anuncio'} · {visibilityNames[p.visibility]}</span>
+      <div className="person-info"><strong>{p.title}</strong><span>{p.kind === 'event' ? when(p.starts_at) : p.starts_at ? `Anuncio hasta ${when(p.starts_at)}` : 'Anuncio'} · {visibilityNames[p.visibility]}{p.title_en ? ' · ES + EN' : ''}</span>
         {p.rsvp_enabled && <span>{count(p.id)} personas confirmadas{p.capacity ? ` de ${p.capacity}` : ''}</span>}</div>
       <div className="person-tags"><span className={`tag ${finished(p) ? 'pending' : p.published ? 'approved' : 'suspended'}`}>{finished(p) ? 'Ya pasó' : p.published ? 'Publicado' : 'Oculto'}</span></div>
       <div className="person-actions">

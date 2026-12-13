@@ -189,4 +189,79 @@ select public.eh_admin_delete_member('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','222
 select public.eh_test_assert((select count(*) from public.eh_members where user_id='22222222-2222-4222-8222-222222222222')=0,'admin can delete a person');
 reset role;
 
+-- Directorio de hermanos y seguridad del equipo
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Hermano Juan","phone":"+19145550177","address":"Bronx","ministries":["Ujier","Ujier","Alabanza"]}') as id \gset person_
+select public.eh_test_assert((select cardinality(ministries) from public.eh_people where id=:'person_id')=2,'editor can add a person to the directory');
+select public.eh_test_assert(public.eh_test_denied('select public.eh_delete_person(''' || :'person_id' || ''')'),'editor cannot delete from the directory');
+select public.eh_test_assert(public.eh_test_denied('update public.eh_people set name=''Hack'''),'no direct writes to the directory');
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999991',true);
+select public.eh_test_assert((select count(*) from public.eh_people)=0,'viewer cannot read the directory of people');
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select public.eh_test_assert((select count(*) from public.eh_people)=0,'non-member cannot read the directory of people');
+select public.eh_test_assert(public.eh_test_denied('select public.eh_save_person(''e4f4d77c-21c5-4ea7-87e3-6e1267905d01'',''{"name":"Intruso"}''::jsonb)'),'non-staff cannot add people');
+reset role;
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select public.eh_test_assert(public.eh_test_denied('select * from public.eh_people'),'anonymous cannot read people');
+reset role;
+-- Una sesion sin correo verificado no tiene permisos de equipo aunque tuviera el rol
+update public.eh_members set role='editor' where user_id='77777777-7777-4777-8777-777777777777';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','77777777-7777-4777-8777-777777777777',true);
+select public.eh_test_assert((select count(*) from public.eh_people)=0,'code session never gets staff access');
+reset role;
+update public.eh_members set role='member' where user_id='77777777-7777-4777-8777-777777777777';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $$ begin
+ perform public.eh_set_role('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','77777777-7777-4777-8777-777777777777','editor');
+ raise exception 'FAIL: code session was made editor';
+exception when raise_exception then
+ if sqlerrm like 'FAIL:%' then raise; end if;
+ raise notice 'PASS: code session cannot be made editor';
+end $$;
+select public.eh_delete_person(:'person_id');
+select public.eh_test_assert((select count(*) from public.eh_people)=0,'admin can delete from the directory');
+
+-- Publicaciones en dos idiomas y cierre por hora
+select public.eh_save_post('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"kind":"event","title":"Culto especial","description":"En español","starts_at":"2000-01-01T20:00:00Z","title_en":"Special service","description_en":"In English","starts_at_en":"2099-01-01T20:00:00Z","photos_en":["https://x.test/en.jpg"],"rsvp_enabled":true}') as id \gset bi_
+select slug as bi_slug from public.eh_posts where id=:'bi_id' \gset
+select public.eh_test_assert((select title_en='Special service' and cardinality(photos_en)=1 from public.eh_get_post(:'bi_slug')),'English version is stored and returned');
+select public.eh_test_assert(public.eh_rsvp(:'bi_slug','Ana Perez','+19145550101',1)='ok','RSVP open while one language is still upcoming');
+select public.eh_save_post('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',jsonb_build_object('id',:'bi_id','kind','event','title','Culto especial','description','Ya paso','starts_at',now()-interval '1 minute','rsvp_enabled',true));
+select public.eh_test_assert(public.eh_rsvp(:'bi_slug','Luis Gomez','+19145550102',1)='closed','RSVP closes when the hour passes');
+reset role;
+
+
+-- Sincronizacion con cuentas e importacion
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Doña  Rosa","family":"Familia Rosa"}') as id \gset rosa_
+select public.eh_test_assert(public.eh_sync_accounts('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',array['77777777-7777-4777-8777-777777777777']::uuid[])=1,'account is synced to the directory');
+select public.eh_test_assert((select count(*) from public.eh_people where id=:'rosa_id')=1,'directory keeps the person');
+select public.eh_test_assert((select count(*) from public.eh_people where user_id='77777777-7777-4777-8777-777777777777')=1,'one record per account');
+select public.eh_test_assert(public.eh_sync_accounts('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',array['77777777-7777-4777-8777-777777777777']::uuid[])=0,'syncing twice does not duplicate');
+select id as linked_id from public.eh_people where user_id='77777777-7777-4777-8777-777777777777' \gset
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',jsonb_build_object('id',:'linked_id','name','Rosa Actualizada','phone','+19145550188'));
+reset role;
+select public.eh_test_assert((select name='Rosa Actualizada' and phone='+19145550188' from public.eh_profiles where user_id='77777777-7777-4777-8777-777777777777'),'directory edit updates the account');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','77777777-7777-4777-8777-777777777777',true);
+select public.eh_save_service('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Rosa Nueva","phone":"+19145550199","category":"Cocina","title":"Comida casera","description":"Preparo comida casera por encargo para eventos.","zone":"Bronx","offering":true}');
+reset role;
+select public.eh_test_assert((select name='Rosa Nueva' and phone='+19145550199' from public.eh_people where user_id='77777777-7777-4777-8777-777777777777'),'account edit updates the directory');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+select public.eh_test_assert(public.eh_import_people('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','[{"name":"Ana Lopez","phone":"+19145550200","ministries":["Ujier"],"status":"visitor"},{"name":"X"},{"name":"ana  lópez","address":"Bronx"},{"name":"Ana Lopez","phone":"+19145550200"}]')='{"added":1,"updated":1,"skipped":2}'::jsonb,'import adds, completes blanks and skips the rest');
+select public.eh_test_assert((select address='Bronx' and status='visitor' from public.eh_people where phone='+19145550200'),'import never overwrites data');
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999991',true);
+select public.eh_test_assert(public.eh_test_denied('select public.eh_import_people(''e4f4d77c-21c5-4ea7-87e3-6e1267905d01'',''[]''::jsonb)'),'viewer cannot import');
+select public.eh_test_assert(public.eh_test_denied('select public.eh_sync_accounts(''e4f4d77c-21c5-4ea7-87e3-6e1267905d01'',''{}''::uuid[])'),'viewer cannot sync accounts');
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select public.eh_admin_delete_member('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','77777777-7777-4777-8777-777777777777');
+select public.eh_test_assert((select count(*)=1 and count(user_id)=0 from public.eh_people where name='Rosa Nueva'),'deleting an account keeps the directory record');
+reset role;
+
 rollback;

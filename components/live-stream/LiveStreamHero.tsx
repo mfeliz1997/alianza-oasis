@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ExternalLink, ChevronDown, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ChurchLogo } from "@/components/brand/ChurchLogo";
 import { HeroVideoBackground } from "@/components/home/HeroVideoBackground";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { siteContent } from "@/lib/site-content";
@@ -257,19 +257,15 @@ function HomeWelcome({
 
 function LiveStreamPanel({
   state,
-  logoUrl,
-  logoAlt,
   onCountdownComplete,
 }: {
   state: Extract<LiveStreamHeroState, { mode: "live" | "countdown" }>;
-  logoUrl: string;
-  logoAlt: string;
   onCountdownComplete: () => void;
 }) {
   const { messages } = useLocale();
 
   return (
-    <section className="border-b border-border bg-brand-warm/60 py-16 md:py-20">
+    <section className="border-b border-border bg-brand-warm/60 py-6 md:py-10">
       <div className="mx-auto w-full max-w-5xl px-6 md:px-10">
         <AnimatePresence mode="wait">
           {state.mode === "live" && (
@@ -278,9 +274,8 @@ function LiveStreamPanel({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex flex-col items-center gap-8"
+              className="flex flex-col items-center gap-4"
             >
-              <ChurchLogo alt={logoAlt} src={logoUrl} size="panel" />
               <p className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-sm font-medium text-red-700">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
@@ -318,16 +313,12 @@ function LiveStreamPanel({
 export type LiveStreamHeroProps = {
   initialState: LiveStreamHeroState;
   heroVideoUrl?: string | null;
-  logoUrl: string;
-  logoAlt: string;
   cta: HeroCta;
 };
 
 export function LiveStreamHero({
   initialState,
   heroVideoUrl,
-  logoUrl,
-  logoAlt,
   cta,
 }: LiveStreamHeroProps) {
   const [state, setState] = useState<LiveStreamHeroState>(initialState);
@@ -335,6 +326,24 @@ export function LiveStreamHero({
   useEffect(() => {
     setState(initialState);
   }, [initialState]);
+
+  // Si el envivo empieza o termina con la página abierta, se actualiza sola.
+  const router = useRouter();
+  const lastLive = useRef(initialState.mode === "live" ? initialState.videoId : null);
+  useEffect(() => {
+    const check = async () => {
+      if (document.hidden) return;
+      try {
+        const { videoId } = (await (await fetch("/api/live")).json()) as { videoId: string | null };
+        if (videoId === lastLive.current) return;
+        lastLive.current = videoId;
+        router.refresh();
+      } catch { /* se intenta en el siguiente minuto */ }
+    };
+    const id = window.setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", check); };
+  }, [router]);
 
   const handleCountdownComplete = () => {
     if (state.mode === "countdown" && state.videoId) {
@@ -351,15 +360,14 @@ export function LiveStreamHero({
 
   return (
     <>
-      <HomeWelcome heroVideoUrl={heroVideoUrl} cta={cta} />
+      {/* Con envivo activo, el video va primero. */}
       {state.mode === "live" && (
         <LiveStreamPanel
           state={state}
-          logoUrl={logoUrl}
-          logoAlt={logoAlt}
           onCountdownComplete={handleCountdownComplete}
         />
       )}
+      <HomeWelcome heroVideoUrl={heroVideoUrl} cta={cta} />
     </>
   );
 }

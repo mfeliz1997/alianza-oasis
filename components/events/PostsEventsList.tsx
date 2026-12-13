@@ -5,38 +5,34 @@ import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
-
-type Post = {
-  id: string; kind: "announcement" | "event"; slug: string; title: string; description: string; photos: string[];
-  starts_at: string | null; location: string | null; visibility: "public" | "members" | "link"; rsvp_enabled: boolean;
-};
+import { postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 /** Eventos y anuncios publicados desde /admin (Entre Hermanos). Devuelve las tarjetas, o nada si no hay. */
 export function PostsEventsList({ cmsCount, empty }: { cmsCount: number; empty: string }) {
   const { locale } = useLocale();
   const en = locale === "en";
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<PublicPost[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
-    const since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
     void supabase
       .from("eh_posts")
-      .select("id,kind,slug,title,description,photos,starts_at,location,visibility,rsvp_enabled")
+      .select("*")
       .eq("church_id", churchId)
       .eq("published", true)
       .neq("visibility", "link")
-      .or(`starts_at.is.null,starts_at.gte.${since}`)
-      .order("starts_at", { ascending: true, nullsFirst: false })
-      .limit(50)
+      .or(`starts_at.is.null,starts_at.gte.${postsSince()}`)
+      .order("created_at", { ascending: false })
+      .limit(100)
       .then(({ data }) => {
-        setPosts((data as Post[]) ?? []);
+        setPosts((data as PublicPost[]) ?? []);
         setLoaded(true);
       });
   }, []);
 
-  if (!posts.length) {
+  const visible = upcomingPosts(posts, locale);
+  if (!visible.length) {
     if (!loaded || cmsCount > 0) return null;
     return (
       <div className="rounded-2xl border border-border py-16 text-center">
@@ -50,7 +46,7 @@ export function PostsEventsList({ cmsCount, empty }: { cmsCount: number; empty: 
 
   return (
     <ul className={`grid gap-8 md:grid-cols-2 ${cmsCount > 0 ? "mt-8" : ""}`}>
-      {posts.map((p) => (
+      {visible.map((p) => (
         <li key={p.id}>
           <Link href={`/eventos/${p.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm transition hover:shadow-lg">
             <div className="relative aspect-[16/10] bg-muted">

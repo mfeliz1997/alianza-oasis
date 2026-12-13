@@ -9,3 +9,6 @@ dist
 *.tsbuildinfo
 .vercel
 assets/**/*.mp4
+
+# Archivos locales de la CLI de Supabase
+supabase/.temp/
