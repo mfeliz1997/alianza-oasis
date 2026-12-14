@@ -18,19 +18,25 @@ export default async function OurLeadersPage() {
   const locale = await getServerLocale();
   const t = getMessages(locale).leadersPage;
   const cmsLeaders = await getLeaders();
+  const localBioEn = Object.fromEntries(
+    siteContent.leaders.map((leader) => [leader.name, leader.bioEn])
+  );
   const leaders =
     cmsLeaders.length > 0
       ? cmsLeaders.map((l) => ({
           name: l.name,
           role: l.role,
-          bio: l.shortBio ?? "",
+          bio:
+            (locale === "en" ? l.shortBioEn || localBioEn[l.name] : null) ||
+            l.shortBio ||
+            "",
           photo: l.photo,
           localPhoto: localPhotoByName[l.name] ?? null,
         }))
       : siteContent.leaders.map((l) => ({
           name: l.name,
           role: l.role,
-          bio: l.bio,
+          bio: locale === "en" ? l.bioEn : l.bio,
           photo: null as null,
           localPhoto: l.photo,
         }));

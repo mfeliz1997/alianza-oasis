@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
+import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
@@ -15,6 +16,7 @@ export function PhotoDropzone({ photos, onChange, folder, max = 6, label = 'Arra
   const [uploading, setUploading] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
+  const { t } = useLanguage();
   const cropper = usePhotoCropper();
   if (!supabase) return null;
   const client = supabase;
@@ -52,7 +54,7 @@ export function PhotoDropzone({ photos, onChange, folder, max = 6, label = 'Arra
           <input type="file" accept="image/*" multiple aria-label={label} onChange={e => { void upload(e.target.files); e.target.value = ''; }} />
         </div>
       )}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && <p className="form-error" role="alert">{t(error)}</p>}
       {(photos.length > 0 || uploading > 0) && <div className="photo-grid">
         {photos.map((u, i) => <div className="photo-thumb" key={u}><img src={u} alt="" />{i === 0 && cover && <em>{cover}</em>}
           {!disabled && <button type="button" className="photo-x" aria-label={remove} onClick={() => onChange(photos.filter(x => x !== u))}><X size={14} /></button>}</div>)}

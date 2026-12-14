@@ -1,5 +1,6 @@
 'use client';
 
+import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { DateRangeFilter, defaultRange, inRange, type Range } from '@/components/entre-hermanos/date-picker';
@@ -7,7 +8,7 @@ import { DateRangeFilter, defaultRange, inRange, type Range } from '@/components
 type Entry = { id: number; created_at: string; action: string; actor_name: string; actor_email: string | null; target_name: string | null; detail: string | null };
 
 const labels: Record<string, string> = {
-  person_created: 'agregó a un hermano', person_updated: 'editó a un hermano', person_deleted: 'eliminó a un hermano',
+  person_created: 'agregó a un miembro', person_updated: 'editó a un miembro', person_deleted: 'eliminó a un miembro',
   service_created: 'publicó un servicio', service_updated: 'editó un servicio', service_deleted: 'eliminó un servicio',
   event_created: 'creó un evento', event_updated: 'editó un evento', event_deleted: 'eliminó un evento',
   announcement_created: 'creó un anuncio', announcement_updated: 'editó un anuncio', announcement_deleted: 'eliminó un anuncio',
@@ -27,6 +28,7 @@ const kinds: Record<string, (a: string) => boolean> = {
 
 // Solo para el administrador: el servidor rechaza a cualquier otro rol.
 export function AuditAdmin() {
+  const { t, locale } = useLanguage();
   const [items, setItems] = useState<Entry[]>([]);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,25 +41,25 @@ export function AuditAdmin() {
     setBusy(true); setError('');
     const { data, error: err } = await supabase.rpc('eh_admin_audit', { p_church: churchId, p_limit: 100, p_before: before ?? null });
     setBusy(false);
-    if (err) { setError(err.message || 'No pudimos cargar la auditoría.'); return; }
+    if (err) { setError(err.message || t('No pudimos cargar la auditoría.')); return; }
     const rows = (data || []) as Entry[];
     setItems(prev => before ? [...prev, ...rows] : rows); setMore(rows.length === 100);
   }, []);
   useEffect(() => { void load(); }, [load]);
   const q = query.trim().toLowerCase();
   const shown = items.filter(e => inRange(e.created_at, range) && kinds[kind](e.action) && (!q || `${e.actor_name} ${e.actor_email || ''} ${e.target_name || ''} ${e.detail || ''}`.toLowerCase().includes(q)));
-  return <section className="admin-card"><h2>Auditoría</h2>
-    <p>Quién publicó, editó o eliminó cada cosa. Solo tú puedes ver esto.</p>
-    {error && <p className="form-error" role="alert">{error}</p>}
+  return <section className="admin-card"><h2>{t('Auditoría')}</h2>
+    <p>{t('Quién publicó, editó o eliminó cada cosa. Solo tú puedes ver esto.')}</p>
+    {error && <p className="form-error" role="alert">{t(error)}</p>}
     <DateRangeFilter value={range} onChange={setRange} />
-    <div className="filter-row"><div className="seg" role="group" aria-label="Tipo">{[['all', 'Todo'], ['published', 'Publicado'], ['edited', 'Editado'], ['deleted', 'Eliminado']].map(([v, l]) => <button type="button" key={v} aria-pressed={kind === v} onClick={() => setKind(v)}>{l}</button>)}</div>
-      <label className="field">Buscar<input type="search" placeholder="Persona o título" value={query} onChange={e => setQuery(e.target.value)} /></label></div>
+    <div className="filter-row"><div className="seg" role="group" aria-label={t('Tipo')}>{[['all', t('Todo')], ['published', t('Publicado')], ['edited', t('Editado')], ['deleted', t('Eliminado')]].map(([v, l]) => <button type="button" key={v} aria-pressed={kind === v} onClick={() => setKind(v)}>{l}</button>)}</div>
+      <label className="field">{t('Buscar')}<input type="search" placeholder={t('Persona o título')} value={query} onChange={e => setQuery(e.target.value)} /></label></div>
     <div className="people-list">{shown.map(e => <article className="person-row" key={e.id}>
-      <div className="person-info"><strong>{e.actor_name} {labels[e.action] || e.action}{e.target_name && !/^(service|member)_/.test(e.action) ? ` ${e.target_name}` : ''}</strong>
-        <span>{e.detail ? `“${e.detail}”` : ''}{e.target_name && /^(service|member)_/.test(e.action) ? `${e.detail ? ' · ' : ''}de ${e.target_name}` : ''}</span>
-        <span>{new Date(e.created_at).toLocaleString('es')}{e.actor_email ? ` · ${e.actor_email}` : ''}</span></div>
+      <div className="person-info"><strong>{e.actor_name} {t(labels[e.action] || e.action)}{e.target_name && !/^(service|member)_/.test(e.action) ? ` ${e.target_name}` : ''}</strong>
+        <span>{e.detail ? `“${e.detail}”` : ''}{e.target_name && /^(service|member)_/.test(e.action) ? `${e.detail ? ' · ' : ''}${t('de {name}', { name: e.target_name })}` : ''}</span>
+        <span>{new Date(e.created_at).toLocaleString(locale)}{e.actor_email ? ` · ${e.actor_email}` : ''}</span></div>
     </article>)}
-      {!busy && shown.length === 0 && <p>No hay movimientos con esos filtros.</p>}</div>
-    {more && <button className="button secondary" disabled={busy} onClick={() => void load(items[items.length - 1]?.id)}>{busy ? 'Cargando…' : 'Ver más antiguos'}</button>}
+      {!busy && shown.length === 0 && <p>{t('No hay movimientos con esos filtros.')}</p>}</div>
+    {more && <button className="button secondary" disabled={busy} onClick={() => void load(items[items.length - 1]?.id)}>{busy ? t('Cargando…') : t('Ver más antiguos')}</button>}
   </section>;
 }

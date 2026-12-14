@@ -37,7 +37,7 @@ export function EventPopup() {
       .eq("published", true)
       .eq("kind", "event")
       .eq("visibility", "public")
-      .gte("starts_at", postsSince())
+      .or(`starts_at.is.null,starts_at.gte.${postsSince()}`)
       .order("created_at", { ascending: false })
       .limit(100)
       .then(({ data }) => {
@@ -111,7 +111,7 @@ export function EventPopup() {
             </div>
             <div className="space-y-3 p-6 pb-7">
               <h2 className="text-2xl font-semibold leading-tight tracking-tight text-primary">{ev.title}</h2>
-              <p className="flex items-center gap-2 font-medium capitalize text-brand-teal"><CalendarDays className="h-5 w-5 shrink-0" aria-hidden />{fmt(ev.starts_at!)}</p>
+              {ev.starts_at && <p className="flex items-center gap-2 font-medium capitalize text-brand-teal"><CalendarDays className="h-5 w-5 shrink-0" aria-hidden />{fmt(ev.starts_at)}</p>}
               {ev.location && <p className="flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" aria-hidden />{ev.location}</p>}
               <Link href={`/eventos/${ev.slug}`} onClick={close} className="mt-2 flex h-14 w-full items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground transition hover:bg-primary/90">
                 {ev.rsvp_enabled ? t.rsvp : t.more}

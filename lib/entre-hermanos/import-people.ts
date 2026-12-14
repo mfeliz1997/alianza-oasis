@@ -3,13 +3,17 @@
 export type ImportRow = {
   name: string; phone: string; email: string; address: string; birthday: string; profession: string;
   ministries: string[]; family: string; status: 'member' | 'visitor' | 'inactive'; notes: string;
+  parking_spot: string; car_type: string; car_make: string; car_model: string; car_plate: string;
 };
-export type ImportResult = { rows: ImportRow[]; problems: string[]; columns: string[] };
+export type Problem = { text: string; values?: Record<string, string | number> };
+export type ImportResult = { rows: ImportRow[]; problems: Problem[] };
 export const MAX_IMPORT = 1000;
 
-export const templateHeaders = ['Nombre', 'Teléfono', 'Correo', 'Dirección', 'Cumpleaños', 'Profesión', 'Ministerios', 'Familia', 'Estado', 'Notas'];
-export const templateCsv = () => '﻿' + [templateHeaders, ['Juan Pérez', '914 555 0123', 'juan@ejemplo.com', 'Bronx, NY', '03/25/1985', 'Electricista', 'Ujier; Alabanza', 'Familia Pérez', 'Miembro', '']]
-  .map(r => r.map(v => `"${v}"`).join(',')).join('\r\n');
+const template = {
+  es: [['Nombre', 'Teléfono', 'Correo', 'Dirección', 'Cumpleaños', 'Profesión', 'Ministerios', 'Familia', 'Estado', 'Notas', 'Parqueo', 'Tipo de auto', 'Marca', 'Modelo', 'Placa'], ['Juan Pérez', '914 555 0123', 'juan@ejemplo.com', 'Bronx, NY', '03/25/1985', 'Electricista', 'Ujier; Alabanza', 'Familia Pérez', 'Activo', '', '12', 'SUV', 'Toyota', 'RAV4', 'ABC1234']],
+  en: [['Name', 'Phone', 'Email', 'Address', 'Birthday', 'Profession', 'Ministries', 'Family', 'Status', 'Notes', 'Parking', 'Car type', 'Make', 'Model', 'Plate'], ['John Smith', '914 555 0123', 'john@example.com', 'Bronx, NY', '03/25/1985', 'Electrician', 'Usher; Worship', 'Smith family', 'Active', '', '12', 'SUV', 'Toyota', 'RAV4', 'ABC1234']],
+};
+export const templateCsv = (locale: 'es' | 'en' = 'es') => '﻿' + template[locale].map(r => r.map(v => `"${v}"`).join(',')).join('\r\n');
 
 const plain = (v: unknown) => String(v ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -28,6 +32,11 @@ const aliases: Record<Key, string[]> = {
   family: ['familia', 'family'],
   status: ['estado', 'status'],
   notes: ['notas', 'notes'],
+  parking_spot: ['parqueo', 'numero de parqueo', 'parking', 'parking spot'],
+  car_type: ['tipo de auto', 'tipo de carro', 'car type', 'vehicle type'],
+  car_make: ['marca', 'make'],
+  car_model: ['modelo', 'model'],
+  car_plate: ['placa', 'numero de placa', 'plate', 'license plate'],
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -75,29 +84,30 @@ export function parseCsv(text: string): string[][] {
 export function toPeople(table: unknown[][]): ImportResult {
   const header = (table[0] || []).map(plain);
   const at = Object.fromEntries((Object.keys(aliases) as Key[]).map(k => [k, header.findIndex(h => aliases[k].includes(h))])) as Record<Key, number>;
-  const columns = (table[0] || []).map(v => String(v ?? '').trim()).filter(Boolean);
-  if (at.name < 0 && at.first < 0) return { rows: [], columns, problems: ['No encontré una columna "Nombre". La primera fila debe tener los títulos; usa la plantilla.'] };
+  if (at.name < 0 && at.first < 0) return { rows: [], problems: [{ text: 'No encontré una columna "Nombre". La primera fila debe tener los títulos; usa la plantilla.' }] };
+  if (at.phone < 0) return { rows: [], problems: [{ text: 'No encontré una columna "Teléfono". El nombre y el teléfono son obligatorios.' }] };
   const body = table.slice(1).map((cells, i) => ({ cells, line: i + 2 })).filter(r => r.cells.some(v => String(v ?? '').trim()));
-  if (body.length > MAX_IMPORT) return { rows: [], columns, problems: [`El archivo tiene ${body.length} filas. El máximo es ${MAX_IMPORT}; divídelo en partes.`] };
-  const rows: ImportRow[] = [], problems: string[] = [];
+  if (body.length > MAX_IMPORT) return { rows: [], problems: [{ text: 'El archivo tiene {n} filas. El máximo es {max}; divídelo en partes.', values: { n: body.length, max: MAX_IMPORT } }] };
+  const rows: ImportRow[] = [], problems: Problem[] = [];
   for (const { cells, line } of body) {
     const raw = (k: Key) => (at[k] >= 0 ? cells[at[k]] : '');
     const text = (k: Key, max: number) => String(raw(k) ?? '').trim().slice(0, max);
     const name = [at.name >= 0 ? text('name', 80) : text('first', 80), text('last', 80)].filter(Boolean).join(' ').slice(0, 80);
-    if (name.length < 2) { problems.push(`Fila ${line}: falta el nombre; no se importa.`); continue; }
+    if (name.length < 2) { problems.push({ text: 'Fila {line}: falta el nombre; no se importa.', values: { line } }); continue; }
     const phone = parsePhone(raw('phone'));
-    if (phone === null) problems.push(`Fila ${line} (${name}): teléfono no válido; se importa sin él.`);
+    if (!phone) { problems.push({ text: 'Fila {line} ({name}): falta un teléfono válido; no se importa.', values: { line, name } }); continue; }
     const birthday = parseDate(raw('birthday'));
-    if (birthday === null) problems.push(`Fila ${line} (${name}): fecha no válida; se importa sin ella.`);
+    if (birthday === null) problems.push({ text: 'Fila {line} ({name}): fecha no válida; se importa sin ella.', values: { line, name } });
     let email = text('email', 254).toLowerCase();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { problems.push(`Fila ${line} (${name}): correo no válido; se importa sin él.`); email = ''; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { problems.push({ text: 'Fila {line} ({name}): correo no válido; se importa sin él.', values: { line, name } }); email = ''; }
     const state = plain(raw('status'));
     rows.push({
-      name, phone: phone || '', email, birthday: birthday || '',
+      name, phone, email, birthday: birthday || '',
       address: text('address', 200), profession: text('profession', 80), family: text('family', 60), notes: text('notes', 1000),
+      parking_spot: text('parking_spot', 10).toUpperCase(), car_type: text('car_type', 30), car_make: text('car_make', 40), car_model: text('car_model', 40), car_plate: text('car_plate', 15).toUpperCase(),
       ministries: [...new Set(String(raw('ministries') ?? '').split(/[,;/]/).map(m => m.trim().slice(0, 40)).filter(Boolean))].slice(0, 12),
       status: /^(visit|guest)/.test(state) ? 'visitor' : /^inac/.test(state) ? 'inactive' : 'member',
     });
   }
-  return { rows, problems, columns };
+  return { rows, problems };
 }

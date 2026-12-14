@@ -46,6 +46,13 @@ export const leader = defineType({
       validation: (Rule) => Rule.max(280),
     }),
     defineField({
+      name: "shortBioEn",
+      title: "Bio corta en inglés",
+      type: "text",
+      rows: 3,
+      validation: (Rule) => Rule.max(400),
+    }),
+    defineField({
       name: "order",
       title: "Orden de visualización",
       type: "number",

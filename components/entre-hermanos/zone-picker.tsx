@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { serviceAreas } from '@/lib/entre-hermanos/directory';
+import { useLanguage } from '@/components/entre-hermanos/language-provider';
 
 export const MAX_ZONES = 8;
 export const splitZones = (value: string) => value.split(',').map(z => z.trim()).filter(Boolean);
@@ -12,6 +13,7 @@ export const joinZones = (zones: string[]) => zones.join(', ');
 export function ZonePicker({ value, onChange, disabled, ariaProps, placeholder = 'Escribe otra zona…', addLabel = 'Agregar', removeLabel = 'Quitar' }: {
   value: string; onChange: (v: string) => void; disabled?: boolean; ariaProps?: Record<string, unknown>; placeholder?: string; addLabel?: string; removeLabel?: string;
 }) {
+  const { t } = useLanguage();
   const zones = splitZones(value);
   const [text, setText] = useState('');
   const has = (z: string) => zones.some(x => x.toLowerCase() === z.toLowerCase());
@@ -25,7 +27,7 @@ export function ZonePicker({ value, onChange, disabled, ariaProps, placeholder =
   const full = zones.length >= MAX_ZONES;
   return (
     <div className="zone-picker">
-      {zones.length > 0 && <ul className="zone-chips" aria-label="Zonas elegidas">{zones.map(z => <li key={z}><span>{z}</span>{!disabled && <button type="button" aria-label={`${removeLabel} ${z}`} onClick={() => remove(z)}><X size={14} /></button>}</li>)}</ul>}
+      {zones.length > 0 && <ul className="zone-chips" aria-label={t('Zonas elegidas')}>{zones.map(z => <li key={z}><span>{z}</span>{!disabled && <button type="button" aria-label={`${removeLabel} ${z}`} onClick={() => remove(z)}><X size={14} /></button>}</li>)}</ul>}
       {!disabled && <>
         <div className="zone-add">
           <input value={text} maxLength={60} placeholder={placeholder} disabled={full} {...ariaProps}
@@ -33,7 +35,7 @@ export function ZonePicker({ value, onChange, disabled, ariaProps, placeholder =
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(text); } }} />
           <button type="button" className="button secondary" disabled={full || !text.trim()} onClick={() => add(text)}><Plus size={18} aria-hidden />{addLabel}</button>
         </div>
-        <div className="zone-suggest" role="group" aria-label="Zonas sugeridas">
+        <div className="zone-suggest" role="group" aria-label={t('Zonas sugeridas')}>
           {serviceAreas.map(z => <button type="button" key={z} aria-pressed={has(z)} disabled={full && !has(z)} onClick={() => toggle(z)}>{z}</button>)}
         </div>
       </>}

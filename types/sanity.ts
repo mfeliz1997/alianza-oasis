@@ -117,6 +117,7 @@ export type Leader = {
   slug: string;
   role: string;
   shortBio?: string;
+  shortBioEn?: string;
   photo?: SanityImage;
   socialLinks?: Record<string, string>;
   order?: number;

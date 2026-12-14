@@ -7,6 +7,8 @@ export function detectLocale(languages: readonly string[]): Locale {
   }
   return 'en';
 }
+import { adminEnglish } from './i18n-admin';
+
 export const english: Record<string, string> = {
 "Ver contraseña": "Show password",
 "Ocultar contraseña": "Hide password",
@@ -302,7 +304,7 @@ export const english: Record<string, string> = {
   'Diagnóstico, mantenimiento básico y orientación para cuidar tu vehículo.': 'Diagnostics, basic maintenance, and advice for caring for your vehicle.',
 };
 export function translate(locale: Locale, text: string, values?: Record<string, string | number>): string {
-  let result = locale === 'en' ? english[text] || text : text;
+  let result = locale === 'en' ? english[text] || adminEnglish[text] || text : text;
   for (const [key, value] of Object.entries(values || {})) result = result.replaceAll(`{${key}}`, String(value));
   return result;
 }

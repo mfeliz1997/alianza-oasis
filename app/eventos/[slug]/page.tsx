@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { supabase } from "@/lib/entre-hermanos/supabase";
 import { normalizePhone } from "@/lib/entre-hermanos/directory";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { ShareButton } from "@/components/events/ShareButton";
 import { isPast, localizePost, type PublicPost } from "@/lib/posts";
 
 type Post = PublicPost & { capacity: number | null; seats_taken: number; max_per_person?: number };
@@ -17,7 +18,7 @@ const text = {
     ok: "¡Listo! Tu asistencia está confirmada.",
     already: "Ya te registraste en este evento.", alreadyWith: "Registrado a nombre de", people: "personas", soldOut: "Cupos agotados", soldOutText: "Ya se completó el cupo de este evento. ¡Gracias por tu interés!", tooMany: "Superaste el máximo de personas por inscripción.",
     full: "Ya no quedan cupos para este evento.", closed: "El registro para este evento está cerrado.", invalid: "Revisa tu nombre y tu teléfono (10 dígitos).",
-    busy: "Hay mucho movimiento. Inténtalo de nuevo en un momento.", error: "No pudimos enviar tu confirmación. Inténtalo otra vez.", left: "cupos disponibles", home: "Volver al inicio", maxPeople: "Máximo permitido", members: "Solo para miembros de Entre Hermanos",
+    busy: "Hay mucho movimiento. Inténtalo de nuevo en un momento.", error: "No pudimos enviar tu confirmación. Inténtalo otra vez.", left: "cupos disponibles", home: "Volver al inicio", maxPeople: "Máximo permitido", members: "Solo para miembros de Entre Hermanos", share: "Compartir", copied: "Enlace copiado",
   },
   en: {
     loading: "Loading…", past: "This event has already happened.", missing: "We couldn't find this post. It may no longer be available.",
@@ -25,7 +26,7 @@ const text = {
     ok: "Done! Your attendance is confirmed.",
     already: "You already registered for this event.", alreadyWith: "Registered as", people: "people", soldOut: "Sold out", soldOutText: "This event is full. Thank you for your interest!", tooMany: "That is more than the maximum people per registration.",
     full: "There are no spots left for this event.", closed: "Registration for this event is closed.", invalid: "Check your name and phone (10 digits).",
-    busy: "It's busy right now. Please try again in a moment.", error: "We couldn't send your confirmation. Please try again.", left: "spots left", home: "Back to home", maxPeople: "Maximum allowed", members: "For Entre Hermanos members only",
+    busy: "It's busy right now. Please try again in a moment.", error: "We couldn't send your confirmation. Please try again.", left: "spots left", home: "Back to home", maxPeople: "Maximum allowed", members: "For Entre Hermanos members only", share: "Share", copied: "Link copied",
   },
 } as const;
 
@@ -111,6 +112,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
         {post.location && <p className="flex items-center gap-2"><MapPin className="h-5 w-5" aria-hidden />{post.location}</p>}
       </div>
       <p className="mt-6 whitespace-pre-line text-lg leading-relaxed">{post.description}</p>
+      <ShareButton url={() => `${window.location.origin}/eventos/${slug}`} title={post.title} image={post.photos[0]} label={t.share} copied={t.copied} className="mt-6 inline-flex h-12 items-center gap-2 rounded-full border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground" />
 
       {past && <p className="mt-8 rounded-3xl border border-border bg-brand-sky/40 p-6 text-lg font-medium text-primary" role="status">{t.past}</p>}
 

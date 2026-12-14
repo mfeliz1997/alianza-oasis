@@ -113,6 +113,7 @@ export const LEADERS_QUERY = groq`
     "slug": slug.current,
     role,
     shortBio,
+    shortBioEn,
     photo {
       asset->{ _id, metadata { lqip, dimensions } },
       alt

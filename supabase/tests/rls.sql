@@ -238,7 +238,7 @@ reset role;
 -- Sincronizacion con cuentas e importacion
 set local role authenticated;
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
-select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Doña  Rosa","family":"Familia Rosa"}') as id \gset rosa_
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Rosa","family":"Familia Rosa","phone":"+19145550199"}') as id \gset rosa_
 select public.eh_test_assert(public.eh_sync_accounts('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',array['77777777-7777-4777-8777-777777777777']::uuid[])=1,'account is synced to the directory');
 select public.eh_test_assert((select count(*) from public.eh_people where id=:'rosa_id')=1,'directory keeps the person');
 select public.eh_test_assert((select count(*) from public.eh_people where user_id='77777777-7777-4777-8777-777777777777')=1,'one record per account');
@@ -254,7 +254,7 @@ reset role;
 select public.eh_test_assert((select name='Rosa Nueva' and phone='+19145550199' from public.eh_people where user_id='77777777-7777-4777-8777-777777777777'),'account edit updates the directory');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
-select public.eh_test_assert(public.eh_import_people('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','[{"name":"Ana Lopez","phone":"+19145550200","ministries":["Ujier"],"status":"visitor"},{"name":"X"},{"name":"ana  lópez","address":"Bronx"},{"name":"Ana Lopez","phone":"+19145550200"}]')='{"added":1,"updated":1,"skipped":2}'::jsonb,'import adds, completes blanks and skips the rest');
+select public.eh_test_assert(public.eh_import_people('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','[{"name":"Ana Lopez","phone":"+19145550200","ministries":["Ujier"],"status":"visitor"},{"name":"Sin Numero"},{"name":"ana  lópez","phone":"+19145550200","address":"Bronx"},{"name":"Ana Lopez","phone":"+19145550200"}]')='{"added":1,"updated":1,"skipped":2}'::jsonb,'import adds, completes blanks and skips the rest');
 select public.eh_test_assert((select address='Bronx' and status='visitor' from public.eh_people where phone='+19145550200'),'import never overwrites data');
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999991',true);
 select public.eh_test_assert(public.eh_test_denied('select public.eh_import_people(''e4f4d77c-21c5-4ea7-87e3-6e1267905d01'',''[]''::jsonb)'),'viewer cannot import');
@@ -264,4 +264,79 @@ select public.eh_admin_delete_member('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','777
 select public.eh_test_assert((select count(*)=1 and count(user_id)=0 from public.eh_people where name='Rosa Nueva'),'deleting an account keeps the directory record');
 reset role;
 
+
+-- Nombre y telefono obligatorios; cuentas una por una
+reset role;
+insert into auth.users(id,email,email_confirmed_at) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','sintel@example.test',now());
+insert into public.eh_members(church_id,user_id,status,role) values ('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','approved','member');
+insert into public.eh_profiles(church_id,user_id,name) values ('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Sin Telefono');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+select public.eh_test_assert(public.eh_sync_accounts('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',array['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']::uuid[])=0,'account without phone is not added');
+do $$ begin
+ perform public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Nadie"}');
+ raise exception 'FAIL: saved without phone';
+exception when raise_exception then
+ if sqlerrm like 'FAIL:%' then raise; end if;
+ raise notice 'PASS: phone is required';
+end $$;
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Con Telefono","phone":"+19145550333","user_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}');
+reset role;
+select public.eh_test_assert((select count(*) from public.eh_people where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')=1,'account can be added one by one');
+select public.eh_test_assert((select name='Con Telefono' and phone='+19145550333' from public.eh_profiles where user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),'completing the data also updates the account');
+
+
+-- Parqueo fijo de miembros y parqueo por dia de visitantes
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Fijo Uno","phone":"+19145550401","parking_spot":"a1","car_make":"Toyota","car_plate":"abc123"}') as id \gset fixed_
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Visita Uno","phone":"+19145550402","status":"visitor","parking_spot":"Z9"}') as id \gset v1_
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Visita Dos","phone":"+19145550403","status":"visitor"}') as id \gset v2_
+select public.eh_test_assert((select parking_spot='A1' and car_plate='ABC123' from public.eh_people where id=:'fixed_id'),'member keeps a fixed spot and car');
+select public.eh_test_assert((select parking_spot is null from public.eh_people where id=:'v1_id'),'visitor has no fixed spot');
+select public.eh_set_visit('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',:'v1_id','2026-12-13','7');
+select public.eh_set_visit('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',:'v1_id','2026-12-20','8');
+select public.eh_test_assert((select count(*) from public.eh_parking_visits where person_id=:'v1_id')=2,'visitor gets a spot per day');
+create temp table visit_errors(label text, statement text) on commit drop;
+insert into visit_errors values
+ ('spot cannot be given twice the same day', format('select public.eh_set_visit(%L,%L,%L,%L)', 'e4f4d77c-21c5-4ea7-87e3-6e1267905d01', :'v2_id', '2026-12-13', '7')),
+ ('a member fixed spot cannot be given to a visitor', format('select public.eh_set_visit(%L,%L,%L,%L)', 'e4f4d77c-21c5-4ea7-87e3-6e1267905d01', :'v2_id', '2026-12-13', 'a1')),
+ ('only visitors get daily spots', format('select public.eh_set_visit(%L,%L,%L,%L)', 'e4f4d77c-21c5-4ea7-87e3-6e1267905d01', :'fixed_id', '2026-12-13', '9'));
+do $$ declare e record; begin
+ for e in select * from visit_errors loop
+  begin execute e.statement; raise exception 'FAIL: %', e.label;
+  exception when raise_exception then if sqlerrm like 'FAIL:%' then raise; end if; raise notice 'PASS: %', e.label; end;
+ end loop;
+end $$;
+select public.eh_set_visit('e4f4d77c-21c5-4ea7-87e3-6e1267905d01',:'v2_id','2026-12-20','7');
+select public.eh_test_assert((select count(*) from public.eh_parking_visits where spot='7')=2,'same spot is free another day');
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999991',true);
+select public.eh_test_assert((select count(*) from public.eh_parking_visits)=0,'viewer cannot read visitor parking');
+select public.eh_test_assert(public.eh_test_denied('select public.eh_set_visit(''e4f4d77c-21c5-4ea7-87e3-6e1267905d01'',gen_random_uuid(),current_date,''1'')'),'viewer cannot assign parking');
+reset role;
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+select public.eh_test_assert(public.eh_test_denied('select * from public.eh_parking_visits'),'anonymous cannot read parking');
+reset role;
+
+-- Fotos de miembros: el administrador puede subirlas; quien solo ve, no
+grant usage on schema storage to authenticated;
+grant insert on storage.objects to authenticated;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+insert into storage.objects(bucket_id,name) values('eh-people','e4f4d77c-21c5-4ea7-87e3-6e1267905d01/foto.jpg');
+select public.eh_test_assert(true,'editor can upload a member photo');
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999991',true);
+select public.eh_test_assert(public.eh_test_denied('insert into storage.objects(bucket_id,name) values(''eh-people'',''e4f4d77c-21c5-4ea7-87e3-6e1267905d01/otra.jpg'')'),'viewer cannot upload a member photo');
+select public.eh_test_assert(public.eh_test_denied('select public.eh_log_account(gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),''editor'')'),'accounts log is server only');
+reset role;
+
+-- Un evento puede publicarse sin dia ni hora
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+select public.eh_save_post('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"kind":"event","title":"Sin horario","description":"Evento sin dia ni hora todavia"}') as id \gset nodate_
+select public.eh_test_assert((select starts_at is null from public.eh_posts where id=:'nodate_id'),'event can be saved without a time');
+reset role;
+
 rollback;
+
