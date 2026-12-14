@@ -9,6 +9,7 @@ import { PhotoDropzone } from '@/components/entre-hermanos/photo-dropzone';
 import { ZonePicker } from '@/components/entre-hermanos/zone-picker';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
+import { InstallApp } from '@/components/entre-hermanos/install-app';
 import { PostsAdmin } from '@/components/entre-hermanos/posts-admin';
 import { AuditAdmin } from '@/components/entre-hermanos/audit-admin';
 import { MessagesAdmin } from '@/components/entre-hermanos/messages-admin';
@@ -204,7 +205,7 @@ export default function AdminPage() {
         <button type="button" key={id} aria-current={tab === id ? 'page' : undefined} onClick={e => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }}><Icon size={18} aria-hidden />{t(label)}{id === 'church' && missing.length > 0 && <em className="nav-count" aria-label={t('{n} sin ficha', { n: missing.length })}>{missing.length}</em>}</button>)}</nav>
       <section className="intro"><h1>{t('Administración')}</h1>
         <p>{t('Tu rol:')}{' '}<strong>{t(roleNames[myRole])}</strong>. {isAdmin ? t('Puedes hacerlo todo.') : canEdit ? t('Puedes publicar eventos y anuncios, editar miembros y accesos.') : t('Solo puedes ver la información.')}</p>
-        <div className="admin-actions"><a className="button secondary" href="/entre-hermanos">{t('Ver el directorio')}</a><button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button></div>
+        <div className="admin-actions"><a className="button secondary" href="/entre-hermanos">{t('Ver el directorio')}</a><InstallApp /><button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button></div>
       </section>
       {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="notice" role="status">{t(message)}</p>}
 

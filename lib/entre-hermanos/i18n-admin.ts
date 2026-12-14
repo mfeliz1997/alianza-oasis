@@ -413,6 +413,8 @@ export const adminEnglish: Record<string, string> = {
   "Escribe un correo válido.": "Enter a valid email.",
   "La contraseña debe tener entre 8 y 72 caracteres.": "The password must be 8 to 72 characters.",
   "Compartir": "Share",
+  "Instalar app": "Install app",
+  "Toca el botón Compartir del navegador y elige «Agregar a inicio».": "Tap the browser's Share button and choose “Add to Home Screen”.",
   "Este evento no está pidiendo confirmación. Para activarla toca Editar y enciende \"Pedir que confirmen asistencia\".": "This event isn't asking for RSVPs. To turn it on, tap Edit and switch on \"Ask people to RSVP\".",
   "En inglés solo se muestra lo que escribas aquí. Sin título en inglés, no aparece en teléfonos en inglés.": "English visitors only see what you write here. Without an English title, it doesn't appear on phones set to English.",
   "Si no pones ninguna, en inglés sale sin fotos": "If you add none, it shows without photos in English",
