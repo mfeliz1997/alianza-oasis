@@ -96,9 +96,11 @@ Deno.serve(async (req: Request) => {
     const past = (iso: string | null) => !!iso && new Date(iso).getTime() <= Date.now();
     if (past(startFor('es')) && past(startFor('en'))) return json(200, { ok: true, sent: 0, skipped: 'past' }, headers);
     if (!(await claim('post', post.id))) return json(200, { ok: true, sent: 0, skipped: 'already-sent' }, headers);
-    const when = (l: string) => startFor(l) ? new Date(startFor(l)!).toLocaleString(l === 'en' ? 'en-US' : 'es-US', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '';
+    // 11:59 PM significa "sin hora": solo se dice el día.
+    const timed = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso)) !== '23:59';
+    const when = (l: string) => startFor(l) ? new Date(startFor(l)!).toLocaleString(l === 'en' ? 'en-US' : 'es-US', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', ...(timed(startFor(l)!) ? { hour: 'numeric', minute: '2-digit' } : {}) }) : '';
     // No se avisa en un idioma cuya hora ya pasó.
-    const audience = (await subscribers(post.church_id)).filter(s => !past(startFor(s.locale)));
+    const audience = (await subscribers(post.church_id)).filter(s => !past(startFor(s.locale)) && (s.locale !== 'en' || !!post.title_en));
     const sent = await send(audience, l => ({
       title: (post.kind === 'event' ? (l === 'en' ? 'New event: ' : 'Nuevo evento: ') : (l === 'en' ? 'Announcement: ' : 'Anuncio: ')) + ((l === 'en' && post.title_en) || post.title),
       body: startFor(l) ? when(l) : (l === 'en' ? 'Tap to learn more.' : 'Toca para ver más.'),

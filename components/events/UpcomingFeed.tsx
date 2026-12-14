@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { isPast, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
+import { formatWhen, isPast, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 export type CmsEvent = { id: string; title: string; startDate: string; imageUrl: string | null; imageAlt: string };
 
@@ -47,7 +47,7 @@ export function UpcomingFeed({ cms, eyebrow, title, viewAll, empty }: { cms: Cms
     })),
   ].sort((a, b) => (a.date ? new Date(a.date).getTime() : Infinity) - (b.date ? new Date(b.date).getTime() : Infinity));
 
-  const fmt = (iso: string) => new Date(iso).toLocaleString(locale === "en" ? "en-US" : "es-US", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const fmt = (iso: string) => formatWhen(iso, locale === "en" ? "en-US" : "es-US", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
   return (
     <section id="events" className="border-t border-border bg-white py-14 sm:py-20 md:py-24">

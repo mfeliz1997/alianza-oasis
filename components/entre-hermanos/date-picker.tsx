@@ -1,5 +1,6 @@
 'use client';
 
+import { NO_TIME } from '@/lib/posts';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -16,7 +17,8 @@ export function DateTimePicker({ value, onChange }: { value: string; onChange: (
   const [open, setOpen] = useState(false);
   const selected = value ? new Date(value) : null;
   const [view, setView] = useState(() => { const d = selected || new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
-  const time = value ? value.slice(11, 16) : '19:00';
+  const time = value ? value.slice(11, 16) : NO_TIME;
+  const timed = time !== NO_TIME;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -37,7 +39,7 @@ export function DateTimePicker({ value, onChange }: { value: string; onChange: (
   return <div className="dp" ref={box}>
     <button type="button" className="dp-trigger" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <CalendarDays size={20} />
-      <span>{selected ? selected.toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + label12(time) : t('Elegir día y hora')}</span>
+      <span>{selected ? selected.toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long' }) + (timed ? ' · ' + label12(time) : '') : t('Elegir día (la hora es opcional)')}</span>
     </button>
     {open && <div className="dp-panel" role="dialog" aria-label={t('Elegir fecha y hora')}>
       <div className="dp-head">
@@ -50,13 +52,13 @@ export function DateTimePicker({ value, onChange }: { value: string; onChange: (
         ? <button type="button" key={i} className={`dp-day${dayKey(d) === today ? ' today' : ''}${selected && dayKey(d) === dayKey(selected) ? ' selected' : ''}${dayKey(d) < today ? ' past' : ''}`} onClick={() => pickDay(d)}>{d.getDate()}</button>
         : <span key={i} />)}</div>
       <div className="dp-time">
-        <div className="dp-quick">{QUICK_TIMES.map(q => <button type="button" key={q} aria-pressed={time === q} onClick={() => pickTime(q)}>{label12(q)}</button>)}</div>
-        <div className="dp-selects">
+        <div className="dp-quick"><button type="button" aria-pressed={!timed} onClick={() => pickTime(NO_TIME)}>{t('Sin hora')}</button>{QUICK_TIMES.map(q => <button type="button" key={q} aria-pressed={time === q} onClick={() => pickTime(q)}>{label12(q)}</button>)}<button type="button" aria-pressed={timed && !QUICK_TIMES.includes(time)} onClick={() => pickTime('19:00')}>{t('Otra hora')}</button></div>
+        {timed && <div className="dp-selects">
           <select aria-label={t('Hora')} value={hh % 12 || 12} onChange={e => setParts(Number(e.target.value), mm, hh >= 12)}>{Array.from({ length: 12 }, (_, i) => i + 1).map(h => <option key={h} value={h}>{h}</option>)}</select>
           <span>:</span>
           <select aria-label={t('Minutos')} value={mm} onChange={e => setParts(hh % 12 || 12, Number(e.target.value), hh >= 12)}>{[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map(m => <option key={m} value={m}>{pad(m)}</option>)}</select>
           <div className="dp-ampm"><button type="button" aria-pressed={hh < 12} onClick={() => setParts(hh % 12 || 12, mm, false)}>AM</button><button type="button" aria-pressed={hh >= 12} onClick={() => setParts(hh % 12 || 12, mm, true)}>PM</button></div>
-        </div>
+        </div>}
       </div>
       <button type="button" className="button primary dp-done" onClick={() => setOpen(false)} disabled={!selected}>{t('Listo')}</button>
     </div>}

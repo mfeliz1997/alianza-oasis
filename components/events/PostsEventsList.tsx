@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
+import { formatWhen, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 /** Eventos y anuncios publicados desde /admin (Entre Hermanos). Devuelve las tarjetas, o nada si no hay. */
 export function PostsEventsList({ cmsCount, empty }: { cmsCount: number; empty: string }) {
@@ -42,7 +42,7 @@ export function PostsEventsList({ cmsCount, empty }: { cmsCount: number; empty: 
   }
 
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(en ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+    formatWhen(iso, en ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
 
   return (
     <ul className={`grid gap-8 md:grid-cols-2 ${cmsCount > 0 ? "mt-8" : ""}`}>

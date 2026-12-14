@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, Globe2, ImagePlus, Link2, Lock, Megaphone, X } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
-import { isPast } from '@/lib/posts';
+import { formatWhen, isPast } from '@/lib/posts';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { DateTimePicker } from '@/components/entre-hermanos/date-picker';
@@ -29,7 +29,7 @@ const visibilityCards = [
 const toLocalInput = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const churchAddress = siteContent.address.full;
 const postLink = (slug: string) => `${window.location.origin}/eventos/${slug}`;
-const when = (iso: string, locale: string) => new Date(iso).toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string, locale: string) => formatWhen(iso, locale, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 const whenShort = (iso: string, locale: string) => new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
@@ -46,6 +46,8 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
   const [startsAt, setStartsAt] = useState(toLocalInput(post?.starts_at || null));
   const [location, setLocation] = useState(post ? post.location || '' : churchAddress);
   const [otherPlace, setOtherPlace] = useState(!!post && post.location !== churchAddress);
+  // Vacío en inglés = el mismo lugar que en español.
+  const [otherPlaceEn, setOtherPlaceEn] = useState(!!post?.location_en && post.location_en !== churchAddress);
   const [visibility, setVisibility] = useState<Post['visibility']>(post?.visibility || 'public');
   const [rsvp, setRsvp] = useState(post?.rsvp_enabled || false);
   const [capacity, setCapacity] = useState(post?.capacity ? String(post.capacity) : '');
@@ -94,6 +96,7 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
     // La otra pestaña no está en pantalla, así que se valida aquí.
     if (title.trim().length < 3 || !description.trim()) { setLang('es'); setError(t('Escribe el título y la descripción en español.')); return; }
     if (titleEn.trim() && titleEn.trim().length < 3) { setLang('en'); setError(t('El título en inglés necesita al menos 3 letras.')); return; }
+    if (!titleEn.trim() && (descriptionEn.trim() || photosEn.length)) { setLang('en'); setError(t('Escribe el título en inglés; sin él no aparece en teléfonos en inglés.')); return; }
     setBusy(true); setError('');
     const { data: savedId, error: err } = await supabase.rpc('eh_save_post', { p_church: churchId, p_post: {
       id: post?.id || null, kind, title, description, photos, location, visibility, published,
@@ -125,9 +128,9 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
         <button type="button" aria-pressed={!en} disabled={uploading > 0} onClick={() => setLang('es')}>Español</button>
         <button type="button" aria-pressed={en} disabled={uploading > 0} onClick={() => setLang('en')}>{t('English (opcional)')}{titleEn || photosEn.length ? ' ✓' : ''}</button>
       </div>
-      {en && <p className="notice">{t('Lo que dejes vacío aquí se muestra con la versión en español.')}</p>}
+      {en && <p className="notice">{t('En inglés solo se muestra lo que escribas aquí. Sin título en inglés, no aparece en teléfonos en inglés.')}</p>}
 
-      <label className="field">{en ? 'Title' : t('Título')}<input key={`t-${lang}`} maxLength={120} value={en ? titleEn : title} onChange={e => (en ? setTitleEn : setTitle)(e.target.value)} placeholder={en ? (title || 'E.g. Family dinner') : kind === 'event' ? t('Ej. Cena de hermanos') : t('Ej. Nueva clase de inglés')} /></label>
+      <label className="field">{en ? 'Title' : t('Título')}<input key={`t-${lang}`} maxLength={120} value={en ? titleEn : title} onChange={e => (en ? setTitleEn : setTitle)(e.target.value)} placeholder={en ? 'E.g. Family dinner' : kind === 'event' ? t('Ej. Cena de hermanos') : t('Ej. Nueva clase de inglés')} /></label>
       <label className="field">{en ? 'Description' : t('Descripción')}<textarea key={`d-${lang}`} rows={4} maxLength={2000} value={en ? descriptionEn : description} onChange={e => (en ? setDescriptionEn : setDescription)(e.target.value)} /></label>
 
       <div className="field">{en ? t('Fotos en inglés') : t('Fotos')}
@@ -135,7 +138,7 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
           onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
           onDrop={e => { e.preventDefault(); setDragging(false); void upload(e.dataTransfer.files); }}>
           <ImagePlus size={30} aria-hidden />
-          <p><strong>{t('Arrastra tus fotos aquí')}</strong><br />{t('o toca para elegirlas · hasta 10')}{en && <><br />{t('Si no pones ninguna, se usan las de español')}</>}</p>
+          <p><strong>{t('Arrastra tus fotos aquí')}</strong><br />{t('o toca para elegirlas · hasta 10')}{en && <><br />{t('Si no pones ninguna, en inglés sale sin fotos')}</>}</p>
           <input type="file" accept="image/*" multiple aria-label={t('Elegir fotos')} disabled={shownPhotos.length >= 10} onChange={e => { void upload(e.target.files); e.target.value = ''; }} />
         </div>
         {(shownPhotos.length > 0 || uploading > 0) && <div className="photo-grid">
@@ -150,14 +153,22 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
         <DateTimePicker key={lang} value={en ? startsAtEn : startsAt} onChange={en ? setStartsAtEn : setStartsAt} />
         {(en ? startsAtEn : startsAt) && <button type="button" className="text-button" onClick={() => (en ? setStartsAtEn : setStartsAt)('')}>{t('Quitar fecha')}</button>}
         <small>{en ? t('Si no la pones, usa la misma de español.') : t('Cuando llegue esa hora deja de aparecer en la página.')}</small></div>
-      {en ? <label className="field">Place (optional)<input key="l-en" maxLength={160} value={locationEn} onChange={e => setLocationEn(e.target.value)} placeholder={location || churchAddress} /></label>
-        : <div className="field">{t('Lugar (opcional)')}
-          <div className="chips" role="group" aria-label={t('Lugar (opcional)')}>
-            <button type="button" className="chip" aria-pressed={!otherPlace} onClick={() => { setOtherPlace(false); setLocation(churchAddress); }}>{churchAddress}</button>
-            <button type="button" className="chip" aria-pressed={otherPlace} onClick={() => { if (!otherPlace) setLocation(''); setOtherPlace(true); }}>{t('Otra dirección')}</button>
+      {(() => {
+        const label = en ? 'Place (optional)' : t('Lugar (opcional)');
+        const value = en ? locationEn : location;
+        const setValue = en ? setLocationEn : setLocation;
+        const shownValue = en ? locationEn || location : location;
+        const other = en ? otherPlaceEn || (!!shownValue && shownValue !== churchAddress) : otherPlace;
+        const setOther = en ? setOtherPlaceEn : setOtherPlace;
+        const otherLabel = en ? 'Other address' : t('Otra dirección');
+        return <div className="field">{label}
+          <div className="chips" role="group" aria-label={label}>
+            <button type="button" className="chip" aria-pressed={!other && shownValue === churchAddress} onClick={() => { setOther(false); setValue(churchAddress); }}>{churchAddress}</button>
+            <button type="button" className="chip" aria-pressed={other} onClick={() => { if (!other) setValue(''); setOther(true); }}>{otherLabel}</button>
           </div>
-          {otherPlace && <input maxLength={160} aria-label={t('Otra dirección')} placeholder={t('Escribe la dirección')} value={location} onChange={e => setLocation(e.target.value)} />}
-        </div>}
+          {other && <input key={`l-${lang}`} maxLength={160} aria-label={otherLabel} placeholder={en ? location || 'Type the address' : t('Escribe la dirección')} value={value} onChange={e => setValue(e.target.value)} />}
+        </div>;
+      })()}
 
       {kind === 'event' && <div className="option-card">
         <Switch checked={rsvp} onChange={setRsvp} label={t('Pedir que confirmen asistencia')} hint={t('La gente se registra con su nombre y teléfono (RSVP).')} />
@@ -223,19 +234,20 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
     {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="notice" role="status">{t(message)}</p>}
     <div className="people-list">{posts.map(p => <article className="person-row" key={p.id} style={finished(p) ? { opacity: .65 } : undefined}>
       <span className="post-thumb" aria-hidden="true">{p.photos[0] ? <img src={p.photos[0]} alt="" /> : p.kind === 'event' ? '📅' : '📢'}</span>
-      <div className="person-info"><strong>{p.title}</strong><span>{!p.starts_at ? t(p.kind === 'event' ? 'Sin fecha' : 'Anuncio') : p.kind === 'event' ? when(p.starts_at, locale) : t('Anuncio hasta {when}', { when: when(p.starts_at, locale) })} · {t(visibilityNames[p.visibility])}{p.title_en ? ' · ES + EN' : ''}</span>
-        {p.rsvp_enabled && <span>{t(p.capacity ? '{n} personas confirmadas de {max}' : '{n} personas confirmadas', { n: count(p.id), max: p.capacity || 0 })}</span>}</div>
+      <div className={p.kind === 'event' ? 'person-info opens' : 'person-info'} onClick={p.kind === 'event' ? () => setViewing(p) : undefined}><strong>{p.title}</strong><span>{!p.starts_at ? t(p.kind === 'event' ? 'Sin fecha' : 'Anuncio') : p.kind === 'event' ? when(p.starts_at, locale) : t('Anuncio hasta {when}', { when: when(p.starts_at, locale) })} · {t(visibilityNames[p.visibility])}{p.title_en ? ' · ES + EN' : ''}</span>
+        {(p.rsvp_enabled || count(p.id) > 0) && <span>{t(p.capacity ? '{n} personas confirmadas de {max}' : '{n} personas confirmadas', { n: count(p.id), max: p.capacity || 0 })}</span>}</div>
       <div className="person-tags"><span className={`tag ${finished(p) ? 'pending' : p.published ? 'approved' : 'suspended'}`}>{finished(p) ? t('Ya pasó') : p.published ? t('Publicado') : t('Oculto')}</span></div>
       <div className="person-actions">
-        <ShareButton className="button secondary" url={() => postLink(p.slug)} title={p.title} image={p.photos[0]} label={t('Compartir')} copied={t('Enlace copiado.')} />
+        <ShareButton className="button secondary" url={() => postLink(p.slug)} title={p.title} label={t('Compartir')} copied={t('Enlace copiado.')} />
         <button className="button secondary" onClick={() => void navigator.clipboard.writeText(postLink(p.slug)).then(() => setMessage(t('Enlace copiado.')))}>{t('Copiar enlace')}</button>
-        {p.rsvp_enabled && <button className="button secondary" onClick={() => setViewing(p)}>{t('Ver confirmados')}</button>}
+        {p.kind === 'event' && <button className="button secondary" onClick={() => setViewing(p)}>{t('Ver confirmados')} ({count(p.id)})</button>}
         {canEdit && <><button className="button secondary" onClick={() => setEditing(p)}>{t('Editar')}</button><button className="button secondary" disabled={busy} onClick={() => void remove(p)}>{t('Borrar')}</button></>}
       </div></article>)}
       {posts.length === 0 && <p>{t('Todavía no hay publicaciones.')}</p>}</div>
     {editing && <PostForm post={editing === 'new' ? null : editing} close={() => setEditing(null)} saved={async () => { await load(); setMessage(t('Publicación guardada.')); }} />}
     {viewing && <Modal title={t('Confirmados: {title}', { title: viewing.title })} close={() => setViewing(null)}>
       <p>{t(viewing.capacity ? '{n} personas de {max} cupos.' : '{n} personas.', { n: count(viewing.id), max: viewing.capacity || 0 })}</p>
+      {!viewing.rsvp_enabled && <p className="notice">{t('Este evento no está pidiendo confirmación. Para activarla toca Editar y enciende "Pedir que confirmen asistencia".')}</p>}
       <div className="people-list">{rsvps.filter(r => r.post_id === viewing.id).map(r => <div className="person-row" key={r.phone}><div className="person-info"><strong>{r.name}</strong><span>{r.phone} · {r.guests} {r.guests === 1 ? t('persona') : t('personas')}</span></div><span className="tag">{whenShort(r.created_at, locale)}</span></div>)}
         {count(viewing.id) === 0 && <p>{t('Todavía nadie se ha registrado.')}</p>}</div>
       <div className="modal-actions">{count(viewing.id) > 0 && <button type="button" className="button primary" onClick={() => download(viewing)}>{t('Descargar Excel (CSV)')}</button>}<button className="button secondary" onClick={() => setViewing(null)}>{t('Cerrar')}</button></div></Modal>}

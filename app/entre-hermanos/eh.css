@@ -907,3 +907,5 @@ dialog.lightbox .lb-count { position: absolute; bottom: 18px; left: 50%; transfo
 .eh-app .spot { display: grid; place-items: center; min-width: 64px; height: 64px; padding: 0 8px; border-radius: 16px; background: var(--brand-navy); color: #fff; font-size: 24px; font-weight: 700; }
 .eh-app .visit-form { margin: 16px 0; padding: 18px; border: 1.5px solid var(--line); border-radius: 20px; }
 .eh-app .visit-form .filter-row { margin-bottom: 12px; }
+.eh-app .person-info.opens { cursor: pointer; }
+.eh-app .person-info.opens:hover strong { text-decoration: underline; }

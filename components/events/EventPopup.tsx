@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
+import { formatWhen, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 const SEEN_KEY = "event-popup-seen";
 const text = {
@@ -71,7 +71,7 @@ export function EventPopup() {
   }, [open, close]);
 
   const ev = events[index];
-  const fmt = (iso: string) => new Date(iso).toLocaleString(locale === "en" ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+  const fmt = (iso: string) => formatWhen(iso, locale === "en" ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 
   return (
     <AnimatePresence>

@@ -7,7 +7,7 @@ import { supabase } from "@/lib/entre-hermanos/supabase";
 import { normalizePhone } from "@/lib/entre-hermanos/directory";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ShareButton } from "@/components/events/ShareButton";
-import { isPast, localizePost, type PublicPost } from "@/lib/posts";
+import { formatWhen, inLanguage, isPast, localizePost, type PublicPost } from "@/lib/posts";
 
 type Post = PublicPost & { capacity: number | null; seats_taken: number; max_per_person?: number };
 
@@ -18,7 +18,7 @@ const text = {
     ok: "¡Listo! Tu asistencia está confirmada.",
     already: "Ya te registraste en este evento.", alreadyWith: "Registrado a nombre de", people: "personas", soldOut: "Cupos agotados", soldOutText: "Ya se completó el cupo de este evento. ¡Gracias por tu interés!", tooMany: "Superaste el máximo de personas por inscripción.",
     full: "Ya no quedan cupos para este evento.", closed: "El registro para este evento está cerrado.", invalid: "Revisa tu nombre y tu teléfono (10 dígitos).",
-    busy: "Hay mucho movimiento. Inténtalo de nuevo en un momento.", error: "No pudimos enviar tu confirmación. Inténtalo otra vez.", left: "cupos disponibles", home: "Volver al inicio", maxPeople: "Máximo permitido", members: "Solo para miembros de Entre Hermanos", share: "Compartir", copied: "Enlace copiado",
+    busy: "Hay mucho movimiento. Inténtalo de nuevo en un momento.", error: "No pudimos enviar tu confirmación. Inténtalo otra vez.", left: "cupos disponibles", home: "Volver al inicio", maxPeople: "Máximo permitido", members: "Solo para miembros de Entre Hermanos", share: "Compartir", copied: "Enlace copiado", onlySpanish: "Esta publicación solo está en español.", viewSpanish: "Ver en español",
   },
   en: {
     loading: "Loading…", past: "This event has already happened.", missing: "We couldn't find this post. It may no longer be available.",
@@ -26,13 +26,13 @@ const text = {
     ok: "Done! Your attendance is confirmed.",
     already: "You already registered for this event.", alreadyWith: "Registered as", people: "people", soldOut: "Sold out", soldOutText: "This event is full. Thank you for your interest!", tooMany: "That is more than the maximum people per registration.",
     full: "There are no spots left for this event.", closed: "Registration for this event is closed.", invalid: "Check your name and phone (10 digits).",
-    busy: "It's busy right now. Please try again in a moment.", error: "We couldn't send your confirmation. Please try again.", left: "spots left", home: "Back to home", maxPeople: "Maximum allowed", members: "For Entre Hermanos members only", share: "Share", copied: "Link copied",
+    busy: "It's busy right now. Please try again in a moment.", error: "We couldn't send your confirmation. Please try again.", left: "spots left", home: "Back to home", maxPeople: "Maximum allowed", members: "For Entre Hermanos members only", share: "Share", copied: "Link copied", onlySpanish: "This post is only available in Spanish.", viewSpanish: "View in Spanish",
   },
 } as const;
 
 export default function PostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const { locale } = useLocale();
+  const { locale, setLocale } = useLocale();
   const t = text[locale === "en" ? "en" : "es"];
   const [raw, setPost] = useState<Post | null | undefined>(undefined);
   const post = raw && localizePost(raw, locale);
@@ -76,6 +76,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
 
   if (post === undefined) return <div className="mx-auto max-w-3xl px-4 py-20 text-center text-muted-foreground">{t.loading}</div>;
   if (post === null) return <div className="mx-auto max-w-3xl space-y-6 px-4 py-20 text-center text-muted-foreground"><p>{t.missing}</p><Link href="/" className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-white px-5 text-sm font-semibold text-primary shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><ArrowLeft className="h-4 w-4" aria-hidden />{t.home}</Link></div>;
+  if (!inLanguage(post, locale)) return <div className="mx-auto max-w-3xl space-y-6 px-4 py-20 text-center text-muted-foreground"><p>{t.onlySpanish}</p><button type="button" onClick={() => setLocale("es")} className="inline-flex h-11 items-center rounded-full border border-border bg-white px-5 text-sm font-semibold text-primary shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground">{t.viewSpanish}</button></div>;
   const spotsLeft = post.capacity ? Math.max(0, post.capacity - post.seats_taken) : null;
   const maxGuests = Math.max(1, Math.min(post.max_per_person ?? 10, spotsLeft ?? 10));
   const safeGuests = Math.min(guests, maxGuests);
@@ -106,13 +107,13 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
         {post.starts_at && (
           <p className="flex items-center gap-2 text-lg font-medium text-brand-teal">
             <CalendarDays className="h-5 w-5" aria-hidden />
-            {new Date(post.starts_at).toLocaleString(locale === "en" ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}
+            {formatWhen(post.starts_at, locale === "en" ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}
           </p>
         )}
         {post.location && <p className="flex items-center gap-2"><MapPin className="h-5 w-5" aria-hidden />{post.location}</p>}
       </div>
-      <p className="mt-6 whitespace-pre-line text-lg leading-relaxed">{post.description}</p>
-      <ShareButton url={() => `${window.location.origin}/eventos/${slug}`} title={post.title} image={post.photos[0]} label={t.share} copied={t.copied} className="mt-6 inline-flex h-12 items-center gap-2 rounded-full border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground" />
+      {post.description && <p className="mt-6 whitespace-pre-line text-lg leading-relaxed">{post.description}</p>}
+      <ShareButton url={() => `${window.location.origin}/eventos/${slug}`} title={post.title} label={t.share} copied={t.copied} className="mt-6 inline-flex h-12 items-center gap-2 rounded-full border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground" />
 
       {past && <p className="mt-8 rounded-3xl border border-border bg-brand-sky/40 p-6 text-lg font-medium text-primary" role="status">{t.past}</p>}
 
