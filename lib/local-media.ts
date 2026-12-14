@@ -1,8 +1,10 @@
 /** Rutas estáticas servidas desde /public (copiadas desde /assets). */
 export const localMedia = {
-  /** ~1.4 MB compressed (was 79 MB 4K). Desktop only — mobile uses poster. */
-  heroVideo: "/media/hero.mp4",
-  heroPoster: "/images/hero-poster.jpg",
+  /** Video del inicio, sin sonido (~1.4 MB cada uno): horizontal y vertical para celular. */
+  heroVideo: "/media/hero-pc.mp4",
+  heroPoster: "/images/hero-pc.jpg",
+  heroVideoPortrait: "/media/hero-movil.mp4",
+  heroPosterPortrait: "/images/hero-movil.jpg",
   services: {
     sundaySpanish: "/images/services/servicio-domingo-945-b.jpg",
     sundayEnglish: "/images/services/servicio-domingo-1200-b.jpg",

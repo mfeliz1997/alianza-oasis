@@ -4,7 +4,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { supabase } from "@/lib/entre-hermanos/supabase";
-import { normalizePhone } from "@/lib/entre-hermanos/directory";
+import { normalizePhone, formatPhone } from "@/lib/entre-hermanos/directory";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ShareButton } from "@/components/events/ShareButton";
 import { formatWhen, inLanguage, isPast, localizePost, type PublicPost } from "@/lib/posts";
@@ -139,7 +139,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
             <input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-12 w-full rounded-2xl border border-border bg-white px-4 text-lg outline-none focus:border-brand-teal focus:ring-4 focus:ring-brand-teal/20" />
           </label>
           <label className="block text-base font-medium">{t.phone}
-            <input required type="tel" inputMode="tel" autoComplete="tel" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="914 555 0123" className="mt-1 h-12 w-full rounded-2xl border border-border bg-white px-4 text-lg outline-none focus:border-brand-teal focus:ring-4 focus:ring-brand-teal/20" />
+            <input required type="tel" inputMode="tel" autoComplete="tel" maxLength={30} value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} placeholder="914-555-0123" className="mt-1 h-12 w-full rounded-2xl border border-border bg-white px-4 text-lg outline-none focus:border-brand-teal focus:ring-4 focus:ring-brand-teal/20" />
           </label>
           <label className="block text-base font-medium">{t.guests}
             <select value={safeGuests} onChange={(e) => setGuests(Number(e.target.value))} className="mt-1 h-12 w-full rounded-2xl border border-border bg-white px-4 text-lg outline-none focus:border-brand-teal focus:ring-4 focus:ring-brand-teal/20">

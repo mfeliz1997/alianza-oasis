@@ -14,7 +14,21 @@ export const langsOf = (p: { languages?: Lang[] }): Lang[] => (p.languages && p.
 export const serviceAreas = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island', 'Yonkers', 'Mount Vernon', 'New Rochelle', 'White Plains', 'Westchester', 'New Jersey', 'Vermont'];
 // Local ten-digit numbers use the demo community's US/Canada country code.
 export const phoneDigits = (s: string) => { const n = s.replace(/\D/g, ''); if (n === DEFAULT_PHONE) return n; return !s.trim().startsWith('+') && n.length === 10 ? `1${n}` : n; };
-export const normalizePhone = (s: string) => { const n = phoneDigits(s); return n === DEFAULT_PHONE ? DEFAULT_PHONE : n ? `+${n}` : ''; };
+// Sin "+" es un número de EE. UU. y debe estar completo; si no, queda sin "+" y no pasa la validación.
+const complete = (s: string) => s.trim().startsWith('+') || /^1\d{10}$/.test(phoneDigits(s));
+export const normalizePhone = (s: string) => { const n = phoneDigits(s); return n === DEFAULT_PHONE ? DEFAULT_PHONE : !n ? '' : complete(s) ? `+${n}` : n; };
+/**
+ * Teléfono como se usa aquí: xxx-xxx-xxxx, sin +1. Sirve mientras se escribe y para mostrarlo.
+ * Los de otro país (empiezan con + y no son +1) se dejan como están.
+ */
+export const formatPhone = (value: string | null | undefined) => {
+  const raw = (value || '').trim();
+  if (raw.startsWith('+') && !raw.startsWith('+1')) return raw;
+  // Ningún código de área de EE. UU. empieza con 1: ese primer dígito es el del país.
+  const digits = raw.replace(/\D/g, '').replace(/^1/, '');
+  if (digits.length > 10) return raw;
+  return [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)].filter(Boolean).join('-');
+};
 export type GateSession = { name: string; phone: string };
 export function parseGateSession(raw: string | null): GateSession | null {
   if (!raw) return null;
@@ -30,7 +44,7 @@ export function whatsappPhone(p: Profile) {
 }
 export function validateContact(p: Pick<Profile, 'phone' | 'phoneIsWhatsApp' | 'whatsappDifferent' | 'whatsappNumber'>, required = false): Record<string, string> {
   const errors: Record<string, string> = {};
-  const valid = (s: string) => s.trim() === DEFAULT_PHONE || /^\+?[\d\s()-]+$/.test(s.trim()) && /^[1-9]\d{7,14}$/.test(phoneDigits(s));
+  const valid = (s: string) => s.trim() === DEFAULT_PHONE || /^\+?[\d\s()-]+$/.test(s.trim()) && /^[1-9]\d{7,14}$/.test(phoneDigits(s)) && complete(s);
   if (required && !p.phone.trim()) errors.phone = 'Agrega tu teléfono de contacto.';
   else if (p.phone.trim() && !valid(p.phone)) errors.phone = 'Escribe un número válido. Para otro país incluye + y su código.';
   if (p.phoneIsWhatsApp && !p.phone.trim()) errors.phone = 'Agrega el número que usas para WhatsApp.';

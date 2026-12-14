@@ -338,5 +338,14 @@ select public.eh_save_post('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"kind":"even
 select public.eh_test_assert((select starts_at is null from public.eh_posts where id=:'nodate_id'),'event can be saved without a time');
 reset role;
 
+-- Idiomas de los miembros
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+select public.eh_save_person('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','{"name":"Habla Varios","phone":"+19145550777","languages":["Español","Francés"," "]}') as id \gset lang_
+select public.eh_test_assert((select languages @> array['Español','Francés'] and array_length(languages,1)=2 from public.eh_people where id=:'lang_id'),'member languages are saved');
+select public.eh_import_people('e4f4d77c-21c5-4ea7-87e3-6e1267905d01','[{"name":"Importa Idioma","phone":"+19145550778","languages":["Inglés"]}]');
+select public.eh_test_assert((select languages = array['Inglés'] from public.eh_people where name='Importa Idioma'),'imported languages are saved');
+reset role;
+
 rollback;
 

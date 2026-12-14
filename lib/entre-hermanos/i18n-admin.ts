@@ -420,4 +420,7 @@ export const adminEnglish: Record<string, string> = {
   "Elegir día (la hora es opcional)": "Choose a day (time is optional)",
   "Sin hora": "No time",
   "Otra hora": "Other time",
+  "Español": "Spanish",
+  "Inglés": "English",
+  "¿Cuál idioma?": "Which language?",
 };

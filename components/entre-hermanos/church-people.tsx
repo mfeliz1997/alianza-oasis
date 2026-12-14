@@ -8,13 +8,13 @@ import { shrinkImage } from '@/lib/entre-hermanos/image';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { VisitorParking } from '@/components/entre-hermanos/visitor-parking';
-import { initials, normalize, normalizePhone, phoneDigits } from '@/lib/entre-hermanos/directory';
+import { initials, normalize, normalizePhone, phoneDigits, formatPhone } from '@/lib/entre-hermanos/directory';
 import { parseCsv, templateCsv, toPeople, type ImportResult } from '@/lib/entre-hermanos/import-people';
 
 export type ChurchPerson = {
   id: string; name: string; photo_path: string | null; phone: string | null; email: string | null; address: string | null;
   birthday: string | null; profession: string | null; ministries: string[]; notes: string | null;
-  user_id: string | null; status: Status; family: string | null;
+  user_id: string | null; status: Status; family: string | null; languages: string[];
   parking_spot: string | null; car_type: string | null; car_make: string | null; car_model: string | null; car_plate: string | null;
 };
 export const carTypes = ['Carro', 'SUV', 'Van', 'Camioneta', 'Moto', 'Otro'];
@@ -26,13 +26,17 @@ const statusLabels: Record<Status, string> = { member: 'Activo', visitor: 'Visit
 
 // Fotos privadas: se piden enlaces temporales (1 hora) en cada carga.
 const BUCKET = 'eh-people';
+const spoken = ['Español', 'Inglés'];
 const suggested = ['Visitante', 'Anciano', 'Diácono', 'Alabanza', 'Ujier', 'Escuela dominical', 'Jóvenes', 'Danza', 'Multimedia', 'Líder de grupo', 'Limpieza', 'Cocina'];
 
 function PersonForm({ person, account, startAs = 'member', photoUrl, known, families, relatives, isAdmin, close, saved }: { person: ChurchPerson | null; account?: Account; startAs?: Status; photoUrl?: string; known: string[]; families: string[]; relatives: string[]; isAdmin: boolean; close: () => void; saved: (message: string) => Promise<void> }) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ name: person?.name || (account && !placeholderName(account.name) ? account.name : ''), phone: person?.phone || account?.phone || '', email: person?.email || account?.email || '', address: person?.address || '', birthday: person?.birthday || '', profession: person?.profession || '', notes: person?.notes || '', family: person?.family || '', status: person?.status || startAs, parking_spot: person?.parking_spot || '', car_type: person?.car_type || '', car_make: person?.car_make || '', car_model: person?.car_model || '', car_plate: person?.car_plate || '' });
+  const [form, setForm] = useState({ name: person?.name || (account && !placeholderName(account.name) ? account.name : ''), phone: formatPhone(person?.phone || account?.phone), email: person?.email || account?.email || '', address: person?.address || '', birthday: person?.birthday || '', profession: person?.profession || '', notes: person?.notes || '', family: person?.family || '', status: person?.status || startAs, parking_spot: person?.parking_spot || '', car_type: person?.car_type || '', car_make: person?.car_make || '', car_model: person?.car_model || '', car_plate: person?.car_plate || '' });
   const [ministries, setMinistries] = useState<string[]>(person?.ministries || []);
   const [custom, setCustom] = useState('');
+  const [languages, setLanguages] = useState<string[]>(person?.languages || []);
+  const [otherLanguage, setOtherLanguage] = useState(() => (person?.languages || []).filter(l => !spoken.includes(l)).join(', '));
+  const [speaksOther, setSpeaksOther] = useState(() => (person?.languages || []).some(l => !spoken.includes(l)));
   const [photoPath, setPhotoPath] = useState(person?.photo_path || '');
   const [preview, setPreview] = useState(photoUrl || '');
   const [busy, setBusy] = useState(false);
@@ -63,7 +67,7 @@ function PersonForm({ person, account, startAs = 'member', photoUrl, known, fami
     const phone = normalizePhone(form.phone);
     if (!/^\+[1-9]\d{7,14}$/.test(phone)) { setError(t('El teléfono es obligatorio. Para EE. UU. escribe los 10 dígitos.')); return; }
     setBusy(true); setError('');
-    const { error: err } = await supabase.rpc('eh_save_person', { p_church: churchId, p_person: { ...form, id: person?.id || null, user_id: account?.user_id || null, phone, ministries, photo_path: photoPath } });
+    const { error: err } = await supabase.rpc('eh_save_person', { p_church: churchId, p_person: { ...form, id: person?.id || null, user_id: account?.user_id || null, phone, ministries, languages: [...languages.filter(l => spoken.includes(l)), ...(speaksOther ? otherLanguage.split(',').map(l => l.trim()).filter(Boolean) : [])], photo_path: photoPath } });
     setBusy(false);
     if (err) { setError(err.message || t('No se pudo guardar.')); return; }
     if (person?.photo_path && person.photo_path !== photoPath) await supabase.storage.from(BUCKET).remove([person.photo_path]);
@@ -97,7 +101,7 @@ function PersonForm({ person, account, startAs = 'member', photoUrl, known, fami
       </div>
       {relatives.length > 0 && <p className="notice">{t('En la misma familia:')}{' '}{relatives.join(', ')}.</p>}
       <div className="filter-row">
-        <label className="field">{t('Teléfono')}<input required type="tel" inputMode="tel" maxLength={30} autoComplete="off" placeholder="914 555 0123" {...field('phone')} /></label>
+        <label className="field">{t('Teléfono')}<input required type="tel" inputMode="tel" maxLength={30} autoComplete="off" placeholder="914-555-0123" {...field('phone')} onChange={e => setForm({ ...form, phone: formatPhone(e.target.value) })} /></label>
         <label className="field">{t('Cumpleaños')}<input type="date" {...field('birthday')} /></label>
       </div>
       <label className="field">{t('Dirección')}<input maxLength={200} autoComplete="off" {...field('address')} /></label>
@@ -105,6 +109,11 @@ function PersonForm({ person, account, startAs = 'member', photoUrl, known, fami
         <label className="field">{t('Profesión u oficio')}<input maxLength={80} {...field('profession')} /></label>
         <label className="field">{t('Correo')}<input type="email" maxLength={254} autoComplete="off" {...field('email')} /></label>
       </div>
+      <fieldset className="field lang-field"><legend>{t('Idiomas que habla')}</legend>
+        <div className="chips">{spoken.map(l => <button type="button" key={l} className="chip" aria-pressed={languages.includes(l)} onClick={() => setLanguages(list => list.includes(l) ? list.filter(x => x !== l) : [...list, l])}>{t(l)}</button>)}
+          <button type="button" className="chip" aria-pressed={speaksOther} onClick={() => setSpeaksOther(v => !v)}>{t('Otro')}</button></div>
+        {speaksOther && <input maxLength={90} aria-label={t('¿Cuál idioma?')} placeholder={t('¿Cuál idioma?')} value={otherLanguage} onChange={e => setOtherLanguage(e.target.value)} />}
+      </fieldset>
       <fieldset className="field lang-field"><legend>{t('Auto y parqueo')}</legend>
         {form.status === 'visitor'
           ? <p className="notice">{t('El parqueo de un visitante se asigna cada día en "Visitantes y parqueo".')}</p>
@@ -180,7 +189,7 @@ function ImportPeople({ close, done }: { close: () => void; done: (message: stri
     {result && <>
       <p className="notice" role="status">{t('{n} personas listas para importar.', { n: result.rows.length })}</p>
       {result.rows.length > 0 && <div className="import-preview"><table><thead><tr><th>{t('Nombre')}</th><th>{t('Teléfono')}</th><th>{t('Familia')}</th><th>{t('Ministerios')}</th></tr></thead>
-        <tbody>{result.rows.slice(0, 5).map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.phone}</td><td>{r.family}</td><td>{r.ministries.join(', ')}</td></tr>)}</tbody></table></div>}
+        <tbody>{result.rows.slice(0, 5).map((r, i) => <tr key={i}><td>{r.name}</td><td>{formatPhone(r.phone)}</td><td>{r.family}</td><td>{r.ministries.join(', ')}</td></tr>)}</tbody></table></div>}
       {result.problems.length > 0 && <ul className="import-problems">{result.problems.slice(0, 8).map((p, i) => <li key={i}>{t(p.text, p.values)}</li>)}{result.problems.length > 8 && <li>{t('…y {n} más.', { n: result.problems.length - 8 })}</li>}</ul>}
     </>}
     <div className="modal-actions"><button type="button" className="button secondary" onClick={close}>{t('Cancelar')}</button>
@@ -229,7 +238,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const { data, error: err } = await supabase.from('eh_people').select('id,user_id,name,photo_path,phone,email,address,birthday,profession,ministries,notes,status,family,parking_spot,car_type,car_make,car_model,car_plate').eq('church_id', churchId).order('name').limit(2000);
+    const { data, error: err } = await supabase.from('eh_people').select('id,user_id,name,photo_path,phone,email,address,birthday,profession,ministries,notes,status,family,parking_spot,car_type,car_make,car_model,car_plate,languages').eq('church_id', churchId).order('name').limit(2000);
     setLoading(false);
     if (err) { setError(t('No pudimos cargar los miembros. Revisa tu conexión y vuelve a intentarlo.')); return; }
     const rows = (data || []) as ChurchPerson[];
@@ -257,7 +266,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
   const photoOf = (p: ChurchPerson) => (p.photo_path && photos[p.photo_path]) || account(p.user_id)?.photo_url || undefined;
   const q = normalize(query);
   const match = views.find(v => v[0] === view)![2];
-  const shown = people.filter(p => match(p) && (!ministry || p.ministries.includes(ministry)) && (!q || normalize(`${p.name} ${p.phone || ''} ${p.profession || ''} ${p.address || ''} ${p.family || ''} ${p.car_plate || ''} ${p.car_make || ''} ${p.car_model || ''} ${p.parking_spot || ''} ${p.ministries.join(' ')}`).includes(q)));
+  const shown = people.filter(p => match(p) && (!ministry || p.ministries.includes(ministry)) && (!q || normalize(`${p.name} ${p.phone || ''} ${formatPhone(p.phone)} ${p.profession || ''} ${p.address || ''} ${p.family || ''} ${p.car_plate || ''} ${p.car_make || ''} ${p.car_model || ''} ${p.parking_spot || ''} ${p.ministries.join(' ')} ${p.languages.join(' ')}`).includes(q)));
   // Las cuentas sin ficha también se ven en la lista, marcadas.
   const pending = view === 'all' && !ministry && !loading && !error ? accounts.filter(a => a.status === 'approved' && !people.some(p => p.user_id === a.user_id) && (!q || normalize(`${a.name} ${a.phone || ''}`).includes(q))) : [];
   const birthdayText = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
@@ -287,7 +296,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
     <ul className="roster">{shown.map(p => <li key={p.id}>
       <button type="button" className="roster-main" onClick={() => setEditing({ person: p })}>
         <span className="avatar" style={{ width: 48, height: 48 }} aria-hidden="true">{photoOf(p) ? <img src={photoOf(p)} alt="" /> : initials(p.name)}</span>
-        <span className="roster-name"><strong>{p.name}</strong><small>{[p.family, p.profession, view === 'birthday' && p.birthday ? birthdayText(p.birthday) : p.phone].filter(Boolean).join(' · ') || t('Sin datos')}</small></span>
+        <span className="roster-name"><strong>{p.name}</strong><small>{[p.family, p.profession, view === 'birthday' && p.birthday ? birthdayText(p.birthday) : formatPhone(p.phone)].filter(Boolean).join(' · ') || t('Sin datos')}</small></span>
         <span className="roster-tags">{p.status !== 'member' && <em className="tag pending">{t(statusLabels[p.status])}</em>}{p.parking_spot && <em className="tag account">P {p.parking_spot}</em>}{p.ministries.slice(0, 3).map(m => <em className="tag" key={m}>{t(m)}</em>)}{p.user_id && <em className="tag account">{t('Con cuenta')}</em>}</span>
       </button>
       {p.phone && <span className="roster-actions">
@@ -297,7 +306,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
     </li>)}
     {pending.map(a => <li key={a.user_id} className="pending-row"><button type="button" className="roster-main" onClick={() => openAccount(a)}>
       <span className="avatar" style={{ width: 48, height: 48 }} aria-hidden="true">{a.photo_url ? <img src={a.photo_url} alt="" /> : initials(a.name)}</span>
-      <span className="roster-name"><strong>{a.name}</strong><small>{a.phone || a.email || t('Sin teléfono')}</small></span>
+      <span className="roster-name"><strong>{a.name}</strong><small>{formatPhone(a.phone) || a.email || t('Sin teléfono')}</small></span>
       <span className="roster-tags"><em className="tag pending">{t('Sin ficha')}</em><em className="tag add">{t('+ Agregar')}</em></span></button></li>)}</ul>
     {!loading && !error && shown.length + pending.length === 0 && <p>{!people.length ? t('Todavía no hay nadie. Toca "Agregar" o importa tu Excel.') : q || ministry ? t('No hay personas con esa búsqueda.') : t('No hay nadie en esta lista.')}</p>}
     </>}

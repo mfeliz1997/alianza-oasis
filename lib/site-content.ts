@@ -60,7 +60,7 @@ export const siteContent = {
     alt: "Logo Iglesia Alianza Oasis",
   },
   /** Compressed local hero loop (~1.4 MB). Desktop only; mobile uses poster. */
-  heroVideoUrl: "/media/hero.mp4",
+  heroVideoUrl: "/media/hero-pc.mp4",
   mapEmbedUrl:
     "https://maps.google.com/maps?q=141+Audubon+Ave,+New+York,+NY+10032&hl=es&z=15&output=embed",
   serviceSchedule: [

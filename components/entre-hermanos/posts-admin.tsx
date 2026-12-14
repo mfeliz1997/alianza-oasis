@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPhone } from '@/lib/entre-hermanos/directory';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { siteContent } from '@/lib/site-content';
 import { ShareButton } from '@/components/events/ShareButton';
@@ -214,7 +215,7 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
   useEffect(() => { void load(); }, [load]);
   const count = (id: string) => rsvps.filter(r => r.post_id === id).reduce((n, r) => n + r.guests, 0);
   const download = (post: Post) => {
-    const rows = [[t('Fecha'), t('Nombre'), t('Teléfono'), t('Personas')], ...rsvps.filter(r => r.post_id === post.id).map(r => [new Date(r.created_at).toLocaleString(locale), r.name, r.phone, String(r.guests)])];
+    const rows = [[t('Fecha'), t('Nombre'), t('Teléfono'), t('Personas')], ...rsvps.filter(r => r.post_id === post.id).map(r => [new Date(r.created_at).toLocaleString(locale), r.name, formatPhone(r.phone), String(r.guests)])];
     // Un texto que empieza con = + - @ se abriría en Excel como fórmula.
     const cell = (v: string) => `"${(/^[=@\t\r]|^[+-](?![0-9]+$)/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
     const csv = '\uFEFF' + rows.map(c => c.map(cell).join(',')).join('\n');
@@ -248,7 +249,7 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
     {viewing && <Modal title={t('Confirmados: {title}', { title: viewing.title })} close={() => setViewing(null)}>
       <p>{t(viewing.capacity ? '{n} personas de {max} cupos.' : '{n} personas.', { n: count(viewing.id), max: viewing.capacity || 0 })}</p>
       {!viewing.rsvp_enabled && <p className="notice">{t('Este evento no está pidiendo confirmación. Para activarla toca Editar y enciende "Pedir que confirmen asistencia".')}</p>}
-      <div className="people-list">{rsvps.filter(r => r.post_id === viewing.id).map(r => <div className="person-row" key={r.phone}><div className="person-info"><strong>{r.name}</strong><span>{r.phone} · {r.guests} {r.guests === 1 ? t('persona') : t('personas')}</span></div><span className="tag">{whenShort(r.created_at, locale)}</span></div>)}
+      <div className="people-list">{rsvps.filter(r => r.post_id === viewing.id).map(r => <div className="person-row" key={r.phone}><div className="person-info"><strong>{r.name}</strong><span>{formatPhone(r.phone)} · {r.guests} {r.guests === 1 ? t('persona') : t('personas')}</span></div><span className="tag">{whenShort(r.created_at, locale)}</span></div>)}
         {count(viewing.id) === 0 && <p>{t('Todavía nadie se ha registrado.')}</p>}</div>
       <div className="modal-actions">{count(viewing.id) > 0 && <button type="button" className="button primary" onClick={() => download(viewing)}>{t('Descargar Excel (CSV)')}</button>}<button className="button secondary" onClick={() => setViewing(null)}>{t('Cerrar')}</button></div></Modal>}
   </section>;

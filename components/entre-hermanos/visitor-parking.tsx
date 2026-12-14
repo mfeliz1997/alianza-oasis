@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
-import { normalize, normalizePhone } from '@/lib/entre-hermanos/directory';
+import { normalize, normalizePhone, formatPhone } from '@/lib/entre-hermanos/directory';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { carTypes, type ChurchPerson } from '@/components/entre-hermanos/church-people';
 
@@ -36,7 +36,7 @@ export function VisitorParking({ people, reload }: { people: ChurchPerson[]; rel
   const choose = (id: string) => {
     const p = person(id);
     setPersonId(id); setError(''); setMessage('');
-    setForm(p ? { name: p.name, phone: p.phone || '', car_type: p.car_type || '', car_make: p.car_make || '', car_model: p.car_model || '', car_plate: p.car_plate || '', spot: visits.find(v => v.person_id === id)?.spot || '' } : empty);
+    setForm(p ? { name: p.name, phone: formatPhone(p.phone), car_type: p.car_type || '', car_make: p.car_make || '', car_model: p.car_model || '', car_plate: p.car_plate || '', spot: visits.find(v => v.person_id === id)?.spot || '' } : empty);
   };
 
   const save = async (e: React.FormEvent) => {
@@ -82,7 +82,7 @@ export function VisitorParking({ people, reload }: { people: ChurchPerson[]; rel
       <div className="filter-row">
         <label className="field">{t('Número de parqueo')}<input required maxLength={10} autoComplete="off" {...field('spot')} /></label>
         <label className="field">{t('Nombre')}<input required minLength={2} maxLength={80} autoComplete="off" {...field('name')} /></label>
-        <label className="field">{t('Teléfono')}<input required type="tel" inputMode="tel" maxLength={30} autoComplete="off" {...field('phone')} /></label>
+        <label className="field">{t('Teléfono')}<input required type="tel" inputMode="tel" maxLength={30} autoComplete="off" {...field('phone')} placeholder="914-555-0123" onChange={e => setForm({ ...form, phone: formatPhone(e.target.value) })} /></label>
       </div>
       <div className="filter-row">
         <label className="field">{t('Tipo de auto')}<select {...field('car_type')}><option value="">—</option>{carTypes.map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label>
@@ -96,7 +96,7 @@ export function VisitorParking({ people, reload }: { people: ChurchPerson[]; rel
     <ul className="roster">{sorted.map(v => { const p = person(v.person_id); return <li key={v.id}>
       <button type="button" className="roster-main" onClick={() => choose(v.person_id)}>
         <span className="spot">{v.spot}</span>
-        <span className="roster-name"><strong>{p?.name}</strong><small>{car(p)}</small><small>{p?.phone}</small></span>
+        <span className="roster-name"><strong>{p?.name}</strong><small>{car(p)}</small><small>{formatPhone(p?.phone)}</small></span>
       </button>
       <span className="roster-actions"><button type="button" className="button secondary" aria-label={t('Quitar parqueo de {name}', { name: p?.name || '' })} onClick={() => void remove(v.id)}><X size={18} aria-hidden />{t('Quitar parqueo')}</button></span>
     </li>; })}</ul>

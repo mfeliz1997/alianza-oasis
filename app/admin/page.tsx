@@ -14,7 +14,7 @@ import { AuditAdmin } from '@/components/entre-hermanos/audit-admin';
 import { MessagesAdmin } from '@/components/entre-hermanos/messages-admin';
 import { useRemoteDirectory } from '@/lib/entre-hermanos/use-remote-directory';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
-import { categories, initials, normalizePhone, phoneDigits } from '@/lib/entre-hermanos/directory';
+import { categories, initials, normalizePhone, phoneDigits, formatPhone } from '@/lib/entre-hermanos/directory';
 
 type Person = { user_id: string; name: string; phone: string | null; photo_url: string | null; email: string | null; role: string; status: string; requested_at: string };
 type Service = { user_id: string; photos?: string[]; languages?: ('es' | 'en')[]; category: string; title: string; description: string; zone: string; published: boolean; availability: string; phone_is_whatsapp: boolean };
@@ -43,7 +43,7 @@ function Avatar({ person, size = 56 }: { person: { name: string; photo_url: stri
 function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { person: Person; service?: Service; canEdit: boolean; isAdmin: boolean; close: () => void; saved: () => Promise<void> }) {
   const { t } = useLanguage();
   const [name, setName] = useState(person.name);
-  const [phone, setPhone] = useState(person.phone || '');
+  const [phone, setPhone] = useState(formatPhone(person.phone));
   const [photo, setPhoto] = useState(person.photo_url || '');
   const [hasService, setHasService] = useState(!!service);
   const [category, setCategory] = useState(service?.category || categories[0]);
@@ -103,7 +103,7 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
       <div className="photo-row"><Avatar person={{ name, photo_url: photo || null }} size={96} />
         {canEdit && <div><label className="button secondary">{t('Cambiar foto')}<input type="file" accept="image/*" hidden onChange={e => void upload(e.target.files?.[0])} /></label>{photo && <button type="button" className="text-button" onClick={() => setPhoto('')}>{t('Quitar foto')}</button>}</div>}</div>
       <label className="field">{t('Nombre')}<input required maxLength={80} disabled={!canEdit} value={name} onChange={e => setName(e.target.value)} /></label>
-      <label className="field">{t('Teléfono')}<input type="tel" inputMode="tel" maxLength={30} disabled={!canEdit} value={phone} onChange={e => setPhone(e.target.value)} placeholder="914 555 0123" /></label>
+      <label className="field">{t('Teléfono')}<input type="tel" inputMode="tel" maxLength={30} disabled={!canEdit} value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="914-555-0123" /></label>
       {person.email && <p className="notice">{t('Correo de la cuenta:')}{' '}{person.email}</p>}
       <label className="check-label"><input type="checkbox" disabled={!canEdit} checked={hasService} onChange={e => setHasService(e.target.checked)} />{t('Tiene un servicio en el directorio')}</label>
       {hasService && <>
@@ -179,7 +179,7 @@ export default function AdminPage() {
   }, []);
   const run = async (action: () => Promise<void>) => { setBusy(true); setError(''); setMessage(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : t('No se pudo completar la acción.')); } finally { setBusy(false); } };
   useEffect(() => { if (allowed) void run(load); }, [allowed, load]);
-  const shown = useMemo(() => { const q = query.trim().toLowerCase(); return people.filter(p => !q || `${p.name} ${p.phone || ''} ${p.email || ''}`.toLowerCase().includes(q)); }, [people, query]);
+  const shown = useMemo(() => { const q = query.trim().toLowerCase(); return people.filter(p => !q || `${p.name} ${p.phone || ''} ${formatPhone(p.phone)} ${p.email || ''}`.toLowerCase().includes(q)); }, [people, query]);
   const missing = canEdit && linked ? people.filter(p => p.status === 'approved' && !linked.includes(p.user_id)) : [];
   const activeInvites = invites.filter(i => !i.revoked_at && i.uses < i.max_uses && new Date(i.expires_at).getTime() > Date.now());
   // Quien ya entra con correo no sale: a esa persona se le cambia el rol en la lista.
@@ -224,7 +224,7 @@ export default function AdminPage() {
           setCreated({ code: data[0].code, name: newName.trim(), phone: newPhone }); setNewName(''); setNewPhone(''); await load();
         }); }}>
           <label className="field">{t('Nombre')}<input required maxLength={80} value={newName} onChange={e => setNewName(e.target.value)} /></label>
-          <label className="field">{t('Teléfono (opcional)')}<input type="tel" inputMode="tel" maxLength={30} value={newPhone} onChange={e => setNewPhone(e.target.value)} /></label>
+          <label className="field">{t('Teléfono (opcional)')}<input type="tel" inputMode="tel" maxLength={30} value={newPhone} onChange={e => setNewPhone(formatPhone(e.target.value))} /></label>
           <button className="button primary" disabled={busy}>{t('Crear código')}</button>
         </form>
         {created && <div className="invitation-result"><p>{t('Código para')} {created.name || t('la persona')}{t('. Envíalo ahora: no se vuelve a mostrar.')}</p><code>{created.code}</code>
@@ -260,7 +260,7 @@ export default function AdminPage() {
           const mine = p.user_id === remote.user?.id;
           return <article className="person-row" key={p.user_id}>
             <Avatar person={p} />
-            <div className="person-info"><strong>{p.name}{mine && ` ${t('(tú)')}`}</strong><span>{p.phone || t('Sin teléfono')}{p.email ? ` · ${p.email}` : ''}</span>
+            <div className="person-info"><strong>{p.name}{mine && ` ${t('(tú)')}`}</strong><span>{formatPhone(p.phone) || t('Sin teléfono')}{p.email ? ` · ${p.email}` : ''}</span>
               {services.find(s => s.user_id === p.user_id)?.title && <span>{t(services.find(s => s.user_id === p.user_id)!.category)}: {services.find(s => s.user_id === p.user_id)!.title}</span>}</div>
             <div className="person-tags"><span className={`tag ${p.status}`}>{t(statusNames[p.status] || p.status)}</span>
               {isAdmin && !mine ? <select aria-label={t('Rol de {name}', { name: p.name })} value={p.role} disabled={busy} onChange={e => void rpc('eh_set_role', { p_church: churchId, p_user: p.user_id, p_role: e.target.value }, t('No se pudo cambiar el rol.'))}>{Object.entries(roleNames).filter(([v]) => v !== 'admin').map(([v, l]) => <option key={v} value={v} disabled={v !== 'member' && v !== p.role && !p.email}>{t(l)}{v !== 'member' && !p.email ? ` ${t('(necesita cuenta con correo)')}` : ''}</option>)}</select> : <span className="tag">{t(roleNames[p.role] || p.role)}</span>}</div>
@@ -274,7 +274,7 @@ export default function AdminPage() {
 
       <section className="admin-card"><h2>{t('Códigos sin usar ({n})', { n: activeInvites.length })}</h2>
         {activeInvites.length === 0 && <p>{t('No hay códigos pendientes.')}</p>}
-        {activeInvites.map(i => <div className="person-row" key={i.id}><div className="person-info"><strong>{i.label || t('Sin nombre')}</strong><span>{t('Vence el')}{' '}{new Date(i.expires_at).toLocaleDateString(locale)}{i.phone ? ` · ${i.phone}` : ''}</span></div>
+        {activeInvites.map(i => <div className="person-row" key={i.id}><div className="person-info"><strong>{i.label || t('Sin nombre')}</strong><span>{t('Vence el')}{' '}{new Date(i.expires_at).toLocaleDateString(locale)}{i.phone ? ` · ${formatPhone(i.phone)}` : ''}</span></div>
           {canEdit && <button className="button secondary" disabled={busy} onClick={() => void rpc('eh_revoke_invitation', { p_id: i.id }, t('No se pudo anular.'))}>{t('Anular código')}</button>}</div>)}
       </section>
       </>}

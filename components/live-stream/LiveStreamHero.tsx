@@ -179,19 +179,13 @@ type HeroCta = {
   ctaSecondaryHref: string;
 };
 
-function HomeWelcome({
-  heroVideoUrl,
-  cta,
-}: {
-  heroVideoUrl?: string | null;
-  cta: HeroCta;
-}) {
+function HomeWelcome({ cta }: { cta: HeroCta }) {
   const { messages } = useLocale();
   const t = messages.hero;
 
   return (
     <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden border-b border-border bg-black">
-      <HeroVideoBackground src={heroVideoUrl} />
+      <HeroVideoBackground />
 
       <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-5 pb-24 pt-[max(5rem,12svh)] sm:px-6 md:px-10 md:pb-28 md:pt-28">
         <motion.div
@@ -312,13 +306,11 @@ function LiveStreamPanel({
 
 export type LiveStreamHeroProps = {
   initialState: LiveStreamHeroState;
-  heroVideoUrl?: string | null;
   cta: HeroCta;
 };
 
 export function LiveStreamHero({
   initialState,
-  heroVideoUrl,
   cta,
 }: LiveStreamHeroProps) {
   const [state, setState] = useState<LiveStreamHeroState>(initialState);
@@ -367,7 +359,7 @@ export function LiveStreamHero({
           onCountdownComplete={handleCountdownComplete}
         />
       )}
-      <HomeWelcome heroVideoUrl={heroVideoUrl} cta={cta} />
+      <HomeWelcome cta={cta} />
     </>
   );
 }

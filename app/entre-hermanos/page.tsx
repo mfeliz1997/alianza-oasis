@@ -10,7 +10,7 @@ import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { Lightbox } from '@/components/entre-hermanos/lightbox';
 import { PhotoDropzone } from '@/components/entre-hermanos/photo-dropzone';
 import { ZonePicker, splitZones } from '@/components/entre-hermanos/zone-picker';
-import { languageNames, langsOf, type Lang } from '@/lib/entre-hermanos/directory';
+import { languageNames, langsOf, type Lang, formatPhone } from '@/lib/entre-hermanos/directory';
 import { categories, DEFAULT_PHONE, SESSION_KEY, serviceAreas, emptyStore, filterProfiles, initials, normalize, normalizePhone, orderProfiles, parseGateSession, parseStore, phoneDigits, STORAGE_KEY, validateContact, validateProfile, whatsappPhone, type GateSession, type Profile, type Store } from '@/lib/entre-hermanos/directory';
 
 function ContactActions({ profile }: { profile: Profile }) {
@@ -22,9 +22,9 @@ function ContactActions({ profile }: { profile: Profile }) {
   return <><div className="contact-actions">
     {profile.phone && (examplePhone ? <button className="button primary" onClick={() => setPreview('phone')}><Phone size={20} />{t('Llamar')}</button> : <a className="button primary" href={`tel:+${phoneDigits(profile.phone)}`}><Phone size={20} />{t('Llamar')}</a>)}
     {whatsapp && (exampleWhatsApp ? <button className="button secondary" onClick={() => setPreview('whatsapp')}><MessageCircle size={20} />{t('Escribir por WhatsApp')}</button> : <a className="button secondary" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t('Hola {name}, vi tu servicio en Entre Hermanos y quisiera más información.', { name: profile.name }))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} />{t('Escribir por WhatsApp')}</a>)}
-    {examplePhone && <small className="example-contact">{t('Celular y WhatsApp de ejemplo')}: {DEFAULT_PHONE}</small>}
+    {examplePhone && <small className="example-contact">{t('Celular y WhatsApp de ejemplo')}: {formatPhone(DEFAULT_PHONE)}</small>}
     {!profile.phone && !whatsapp && <p>{t('Esta persona aún no ha añadido su contacto.')}</p>}
-  </div>{preview && <Modal title={t('Contacto de ejemplo')} close={() => setPreview(null)}><div className="alert-content"><span className="alert-icon">{preview === 'phone' ? <Phone size={28} /> : <MessageCircle size={28} />}</span><h3>{DEFAULT_PHONE}</h3><p>{t('Este número es de demostración. Con un contacto real, este botón abrirá la llamada o el chat de WhatsApp.')}</p><button className="button primary" onClick={() => setPreview(null)}>{t('Entendido')}</button></div></Modal>}</>;
+  </div>{preview && <Modal title={t('Contacto de ejemplo')} close={() => setPreview(null)}><div className="alert-content"><span className="alert-icon">{preview === 'phone' ? <Phone size={28} /> : <MessageCircle size={28} />}</span><h3>{formatPhone(DEFAULT_PHONE)}</h3><p>{t('Este número es de demostración. Con un contacto real, este botón abrirá la llamada o el chat de WhatsApp.')}</p><button className="button primary" onClick={() => setPreview(null)}>{t('Entendido')}</button></div></Modal>}</>;
 }
 
 function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete }: {
@@ -86,13 +86,13 @@ function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete
       {step === 1 && <>
         {supabase && <div className="field">{t('Tu foto (opcional)')}<PhotoDropzone max={1} photos={draft.photoUrl ? [draft.photoUrl] : []} folder={draft.userId} onChange={v => update('photoUrl', v[0] || '')} label={t('Toca para subir tu foto')} hint={t('o arrástrala aquí')} remove={t('Quitar foto')} cover="" /></div>}
         <label className="field">{t('Tu nombre')}<input autoComplete="name" maxLength={80} value={draft.name} onChange={e => update('name', e.target.value)} {...props('name')} />{error('name')}</label>
-        <label className="field">{t('Teléfono de contacto')}<input type="tel" autoComplete="tel" inputMode="tel" placeholder={DEFAULT_PHONE} maxLength={30} value={draft.phone} onChange={e => update('phone', e.target.value)} {...props('phone')} /><small>{t('Para otro país, escribe + y el código de país. Ejemplo: +509…')}</small>{error('phone')}</label>
+        <label className="field">{t('Teléfono de contacto')}<input type="tel" autoComplete="tel" inputMode="tel" placeholder={formatPhone(DEFAULT_PHONE)} maxLength={30} value={formatPhone(draft.phone)} onChange={e => update('phone', formatPhone(e.target.value))} {...props('phone')} /><small>{t('Para otro país, escribe + y el código de país. Ejemplo: +509…')}</small>{error('phone')}</label>
         <fieldset><legend>{t('¿Usas WhatsApp en este número?')}</legend><div className="radio-options">
           <label><input type="radio" name="whatsapp" checked={!!draft.phoneIsWhatsApp} onChange={() => setDraft(d => ({ ...d, phoneIsWhatsApp: true, whatsappDifferent: false }))} />{t('Sí')}</label>
           <label><input type="radio" name="whatsapp" checked={!draft.phoneIsWhatsApp} onChange={() => setDraft(d => ({ ...d, phoneIsWhatsApp: false }))} />{t('No')}</label>
         </div></fieldset>
         {!draft.phoneIsWhatsApp && <label className="check-label"><input type="checkbox" checked={!!draft.whatsappDifferent} onChange={e => update('whatsappDifferent', e.target.checked)} />{t('Uso WhatsApp con otro número')}</label>}
-        {draft.whatsappDifferent && <label className="field">{t('Número de WhatsApp')}<input type="tel" inputMode="tel" maxLength={30} value={draft.whatsappNumber || ''} onChange={e => update('whatsappNumber', e.target.value)} {...props('whatsappNumber')} />{error('whatsappNumber')}</label>}
+        {draft.whatsappDifferent && <label className="field">{t('Número de WhatsApp')}<input type="tel" inputMode="tel" maxLength={30} value={formatPhone(draft.whatsappNumber)} onChange={e => update('whatsappNumber', formatPhone(e.target.value))} {...props('whatsappNumber')} />{error('whatsappNumber')}</label>}
       </>}
       {step === 2 && <>
         <p className="required-note">{t('Solo lo necesario. Todos los campos de este paso son obligatorios.')}</p>
@@ -105,7 +105,7 @@ function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete
         {supabase && <div className="field">{t('Fotos de tu trabajo (opcional)')}<PhotoDropzone photos={draft.photos || []} folder={draft.userId} onChange={v => update('photos', v)} label={t('Arrastra tus fotos aquí')} hint={t('o toca para elegirlas')} remove={t('Quitar foto')} cover={t('Portada')} /></div>}
       </>}
       {step === 3 && <>
-        <div className="review"><h4>{draft.name}</h4><p><strong>{t(draft.category)}</strong> · {draft.zone}</p><p>{draft.title}</p><p>{draft.description}</p><p>{t('Teléfono de contacto')}: {draft.phone}</p><p>WhatsApp: {draft.phoneIsWhatsApp ? draft.phone : draft.whatsappDifferent ? draft.whatsappNumber : t('No')}</p><p>{t(draft.availability)}</p></div>
+        <div className="review"><h4>{draft.name}</h4><p><strong>{t(draft.category)}</strong> · {draft.zone}</p><p>{draft.title}</p><p>{draft.description}</p><p>{t('Teléfono de contacto')}: {formatPhone(draft.phone)}</p><p>WhatsApp: {draft.phoneIsWhatsApp ? formatPhone(draft.phone) : draft.whatsappDifferent ? formatPhone(draft.whatsappNumber) : t('No')}</p><p>{t(draft.availability)}</p></div>
         <label className="check-label"><input type="checkbox" checked={draft.offering} onChange={e => update('offering', e.target.checked)} />{t('Mostrar mi servicio y teléfono en el directorio')}</label>
         <p className="notice">{t(supabase ? 'Al publicar, tu nombre, servicio y contacto serán visibles para quienes consulten el directorio. Puedes retirar tu servicio cuando quieras.' : 'Esta demostración guarda tu servicio solo en este navegador. No se comparte con otros dispositivos.')}</p>
         {canDelete && <button type="button" className="text-button danger-link" disabled={saving} onClick={() => setConfirmDelete(true)}>{t('Eliminar mi servicio')}</button>}
