@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useLive } from "@/lib/use-live";
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
@@ -14,9 +15,9 @@ export function PostsEventsList({ cmsCount, empty }: { cmsCount: number; empty: 
   const [posts, setPosts] = useState<PublicPost[]>([]);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!supabase) return;
-    void supabase
+    await supabase
       .from("eh_posts")
       .select("*")
       .eq("church_id", churchId)
@@ -30,6 +31,8 @@ export function PostsEventsList({ cmsCount, empty }: { cmsCount: number; empty: 
         setLoaded(true);
       });
   }, []);
+  useEffect(() => { void load(); }, [load]);
+  useLive(load, ["eh_posts"]);
 
   const visible = upcomingPosts(posts, locale);
   if (!visible.length) {

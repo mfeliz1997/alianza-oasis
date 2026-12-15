@@ -1,5 +1,6 @@
 'use client';
 
+import { useLive } from '@/lib/use-live';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Download, FileSpreadsheet, MessageCircle, Phone, Plus } from 'lucide-react';
@@ -254,6 +255,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
   }, []);
   // Se vuelve a cargar cuando cambian las cuentas (por ejemplo, al sincronizar).
   useEffect(() => { void load(); }, [load, accounts]);
+  useLive(load);
   const saved = async (m: string) => { await load(); await changed(); setMessage(m); };
 
   const month = new Date().getMonth() + 1;

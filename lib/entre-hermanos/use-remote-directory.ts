@@ -1,4 +1,5 @@
 'use client';
+import { useLive } from '@/lib/use-live';
 import { useCallback, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase, churchId } from './supabase';
@@ -53,10 +54,9 @@ export function useRemoteDirectory() {
       if (!session) { setUser(null); setMember(null); setStore(emptyStore()); }
       setTimeout(() => void reload(), 0);
     });
-    const refresh = () => void reload();
-    window.addEventListener('focus', refresh);
-    return () => { subscription.unsubscribe(); window.removeEventListener('focus', refresh); };
+    return () => subscription.unsubscribe();
   }, [reload]);
+  useLive(reload);
   const save = async (profile: Profile) => {
     if (!supabase) return false;
     const { error } = await supabase.rpc('eh_save_service', { p_church: churchId, p_service: { ...profile, whatsappNumber: profile.whatsappDifferent ? profile.whatsappNumber : '' } });

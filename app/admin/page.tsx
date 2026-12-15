@@ -1,5 +1,6 @@
 'use client';
 
+import { useLive } from '@/lib/use-live';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Eye, EyeOff, History, KeyRound, Mail, UserPlus, Users } from 'lucide-react';
@@ -208,6 +209,7 @@ export default function AdminPage() {
   }, []);
   const run = async (action: () => Promise<void>) => { setBusy(true); setError(''); setMessage(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : t('No se pudo completar la acción.')); } finally { setBusy(false); } };
   useEffect(() => { if (allowed) void run(load); }, [allowed, load]);
+  useLive(() => { if (allowed) return load(); }, []);
   const hasService = useCallback((id: string) => !!services.find(x => x.user_id === id)?.title, [services]);
   const filtered = useMemo(() => {
     const q = normalize(query.trim());

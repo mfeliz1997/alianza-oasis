@@ -1,5 +1,6 @@
 'use client';
 
+import { useLive } from '@/lib/use-live';
 import { useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
@@ -29,6 +30,7 @@ export function VisitorParking({ people, reload }: { people: ChurchPerson[]; rel
     setVisits((data || []) as Visit[]);
   }, [date]);
   useEffect(() => { void load(); }, [load]);
+  useLive(load);
 
   const visitors = people.filter(p => p.status === 'visitor');
   const person = (id: string) => people.find(p => p.id === id);

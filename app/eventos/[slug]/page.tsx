@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
+import { useLive } from "@/lib/use-live";
 import { supabase } from "@/lib/entre-hermanos/supabase";
 import { normalizePhone, formatPhone } from "@/lib/entre-hermanos/directory";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -57,6 +58,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
   useEffect(() => setPhoto(0), [locale]);
   useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
+  useLive(load, ["eh_posts"]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

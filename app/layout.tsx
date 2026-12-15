@@ -6,6 +6,7 @@ import { NotificationPrompt } from "@/components/notifications/NotificationPromp
 import { RouteProgress } from "@/components/loading/RouteProgress";
 import { BrandStyles } from "@/components/providers/BrandStyles";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
+import { LiveRefresh } from "@/components/layout/LiveRefresh";
 import { SiteHeaderShell } from "@/components/layout/SiteHeaderShell";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { getServerLocale } from "@/lib/i18n/get-locale";
@@ -74,6 +75,7 @@ export default async function RootLayout({
           <RouteProgress />
           <EventPopup />
           <NotificationPrompt />
+          <LiveRefresh />
           <SiteHeaderShell />
           <main>{children}</main>
           <SiteFooter />

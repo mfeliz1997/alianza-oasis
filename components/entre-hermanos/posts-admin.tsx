@@ -1,4 +1,5 @@
 'use client';
+import { useLive } from '@/lib/use-live';
 import { Fold } from '@/components/entre-hermanos/fold';
 
 import { formatPhone } from '@/lib/entre-hermanos/directory';
@@ -215,6 +216,7 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
     setPosts(p.data as Post[]); setRsvps(r.data as Rsvp[]);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useLive(load, ['eh_posts', 'eh_rsvps']);
   const count = (id: string) => rsvps.filter(r => r.post_id === id).reduce((n, r) => n + r.guests, 0);
   const download = (post: Post) => {
     const rows = [[t('Fecha'), t('Nombre'), t('Teléfono'), t('Personas')], ...rsvps.filter(r => r.post_id === post.id).map(r => [new Date(r.created_at).toLocaleString(locale), r.name, formatPhone(r.phone), String(r.guests)])];

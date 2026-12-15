@@ -1,5 +1,6 @@
 'use client';
 
+import { useLive } from '@/lib/use-live';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, EyeOff, Eye, Gift, HandHeart, HeartHandshake, MapPin, MessageCircle, Pencil, Share2, Trash2 } from 'lucide-react';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
@@ -97,12 +98,8 @@ export function CommunityBoard({ group, me, userId, canModerate, openId, opened,
     if (e) { setError('No pudimos cargar el directorio. Inténtalo de nuevo.'); return; }
     setError(''); setRows((data as ShareRow[]).map(fromShare));
   }, []);
-  useEffect(() => {
-    void load();
-    const refresh = () => void load();
-    window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
+  useLive(load, ['eh_shares']);
 
   // Un enlace compartido abre directo la publicación.
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useLive } from "@/lib/use-live";
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
@@ -25,9 +26,9 @@ export function UpcomingFeed({ cms, eyebrow, title, viewAll, empty }: { cms: Cms
   const t = text[locale === "en" ? "en" : "es"];
   const [posts, setPosts] = useState<PublicPost[]>([]);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!supabase) return;
-    void supabase
+    await supabase
       .from("eh_posts")
       .select("*")
       .eq("church_id", churchId)
@@ -38,6 +39,8 @@ export function UpcomingFeed({ cms, eyebrow, title, viewAll, empty }: { cms: Cms
       .limit(100)
       .then(({ data }) => setPosts((data as PublicPost[]) ?? []));
   }, []);
+  useEffect(() => { void load(); }, [load]);
+  useLive(load, ["eh_posts"]);
 
   const items: Item[] = [
     ...cms.filter((e) => !isPast(e.startDate)).map<Item>((e) => ({ id: `cms-${e.id}`, title: e.title, date: e.startDate, image: e.imageUrl, imageAlt: e.imageAlt, badge: null, members: false })),

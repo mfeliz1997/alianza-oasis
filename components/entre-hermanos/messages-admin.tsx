@@ -1,5 +1,6 @@
 'use client';
 
+import { useLive } from '@/lib/use-live';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { Fold } from '@/components/entre-hermanos/fold';
 import { useCallback, useEffect, useState } from 'react';
@@ -26,6 +27,7 @@ export function MessagesAdmin({ canEdit }: { canEdit: boolean }) {
     setItems(data as Message[]);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useLive(load, ['eh_contact_messages']);
   const mark = async (id: string, handled: boolean) => {
     if (!supabase) return;
     const { error: err } = await supabase.rpc('eh_mark_message', { p_id: id, p_handled: handled });
