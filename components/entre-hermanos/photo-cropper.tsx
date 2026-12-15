@@ -66,7 +66,7 @@ function Cropper({ file, lockSquare, done }: { file: File; lockSquare: boolean; 
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(box.w * k); canvas.height = Math.round(box.h * k);
       canvas.getContext('2d')!.drawImage(bitmap, box.x * k, box.y * k, box.w * k, box.h * k, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob(b => b ? ok(b) : fail(new Error('Foto no válida.')), 'image/jpeg', 0.92));
+      const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob(b => b ? ok(b) : fail(new Error('Foto no válida.')), 'image/jpeg', 0.9));
       done(new File([blob], 'foto.jpg', { type: 'image/jpeg' }));
     } catch { done(file); }
   };
@@ -74,7 +74,7 @@ function Cropper({ file, lockSquare, done }: { file: File; lockSquare: boolean; 
   const corner = (c: Corner) => <span key={c} className={`crop-handle ${c}`} onPointerDown={begin(c)} onPointerMove={moveTo} onPointerUp={end} onPointerCancel={end} />;
   return <Modal title={t('Recortar foto')} close={() => done(null)} wide>
     {!lockSquare && <div className="seg crop-presets" role="group" aria-label={t('Forma')}>{presets.map(p => <button type="button" key={p.key} aria-pressed={ratio === p.ratio} onClick={() => { setRatio(p.ratio); setBox(fit(size.w, size.h, p.ratio)); }}>{t(p.label)}</button>)}</div>}
-    <p className="notice">{t('Arrastra el recuadro para moverlo y las esquinas para cambiar su tamaño.')}</p>
+    <p className="notice">{t('Arrastra el recuadro para moverlo y las esquinas para cambiar su tamaño.')}{!lockSquare && ` ${t('Si no quieres cortarla, toca Subir sin cortar.')}`}</p>
     <div className="crop-stage">
       <div className="crop-frame">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -84,7 +84,7 @@ function Cropper({ file, lockSquare, done }: { file: File; lockSquare: boolean; 
         </div>}
       </div>
     </div>
-    <div className="modal-actions"><button type="button" className="button secondary" disabled={busy} onClick={() => done(null)}>{t('Cancelar')}</button><button type="button" className="button primary" disabled={busy || !size.w} onClick={() => void apply()}>{t(busy ? 'Un momento…' : 'Usar esta parte')}</button></div>
+    <div className="modal-actions wrap"><button type="button" className="button secondary" disabled={busy} onClick={() => done(null)}>{t('Cancelar')}</button>{!lockSquare && <button type="button" className="button secondary" disabled={busy} onClick={() => done(file)}>{t('Subir sin cortar')}</button>}<button type="button" className="button primary" disabled={busy || !size.w} onClick={() => void apply()}>{t(busy ? 'Un momento…' : 'Usar esta parte')}</button></div>
   </Modal>;
 }
 

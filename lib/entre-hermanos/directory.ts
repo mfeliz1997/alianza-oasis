@@ -1,7 +1,7 @@
 export type Profile = {
   id: string; name: string; category: string; title: string; description: string;
   zone: string; phone: string; offering: boolean; availability: string; demo?: boolean;
-  phoneIsWhatsApp?: boolean; whatsappDifferent?: boolean; whatsappNumber?: string; photoUrl?: string; photos?: string[]; userId?: string; languages?: Lang[];
+  phoneIsWhatsApp?: boolean; whatsappDifferent?: boolean; whatsappNumber?: string; photoUrl?: string; photos?: string[]; userId?: string; languages?: Lang[]; lang?: Lang; titleAlt?: string; descriptionAlt?: string;
 };
 export type Store = { version: 1; profiles: Profile[]; favorites: Record<string, string[]>; sessionId: string | null };
 export const STORAGE_KEY = 'entre-hermanos-v1';
@@ -72,7 +72,7 @@ export function validateProfile(p: Profile): Record<string, string> {
 
 export function filterProfiles(profiles: Profile[], query: string, category: string, zone: string, label: (s: string) => string = s => s, language: Lang | '' = '') {
   const terms = normalize(query).split(/\s+/).filter(Boolean);
-  return profiles.filter(p => p.offering && (!category || normalize(p.category) === normalize(category)) && (!zone || p.zone.split(',').some(z => z.trim() === zone)) && (!language || langsOf(p).includes(language)) && terms.every(t => normalize(`${p.name} ${p.category} ${label(p.category)} ${p.title} ${p.description} ${p.zone} ${p.demo ? `${label(p.title)} ${label(p.description)}` : ''}`).includes(t)));
+  return profiles.filter(p => p.offering && (!category || normalize(p.category) === normalize(category)) && (!zone || p.zone.split(',').some(z => z.trim() === zone)) && (!language || langsOf(p).includes(language)) && terms.every(t => normalize(`${p.name} ${p.category} ${label(p.category)} ${p.title} ${p.description} ${p.titleAlt || ''} ${p.descriptionAlt || ''} ${p.zone} ${p.demo ? `${label(p.title)} ${label(p.description)}` : ''}`).includes(t)));
 }
 
 export type SortOrder = 'mixed' | 'name' | 'name-desc' | 'category';

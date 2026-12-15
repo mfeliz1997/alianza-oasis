@@ -1,6 +1,7 @@
 'use client';
 
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
+import { Fold } from '@/components/entre-hermanos/fold';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { DateRangeFilter, defaultRange, inRange, type Range } from '@/components/entre-hermanos/date-picker';
@@ -29,7 +30,7 @@ export function MessagesAdmin({ canEdit }: { canEdit: boolean }) {
   };
   const pending = items.filter(m => !m.handled).length;
   const shown = items.filter(m => inRange(m.created_at, range) && (!onlyNew || !m.handled) && (!query.trim() || `${m.name} ${m.email} ${m.message}`.toLowerCase().includes(query.trim().toLowerCase())));
-  return <section className="admin-card"><h2>{t(pending ? 'Mensajes de contacto ({n} nuevos)' : 'Mensajes de contacto', { n: pending })}</h2>
+  return <Fold title={t(pending ? 'Mensajes de contacto ({n} nuevos)' : 'Mensajes de contacto', { n: pending })}>
     <p>{t('Lo que la gente escribe en la página de Contacto aparece aquí.')}</p>
     {error && <p className="form-error" role="alert">{t(error)}</p>}
     <DateRangeFilter value={range} onChange={setRange} />
@@ -41,5 +42,5 @@ export function MessagesAdmin({ canEdit }: { canEdit: boolean }) {
         {canEdit && <button className="button secondary" onClick={() => void mark(m.id, !m.handled)}>{m.handled ? t('Marcar como nuevo') : t('Marcar como atendido')}</button>}</div>
     </article>)}
       {shown.length === 0 && <p>{t('No hay mensajes en este período.')}</p>}</div>
-  </section>;
+  </Fold>;
 }

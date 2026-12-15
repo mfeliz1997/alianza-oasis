@@ -19,7 +19,7 @@ if (typeof window !== 'undefined') {
 }
 
 /** Botón para instalar el panel como app. No sale si ya está instalada o el navegador no lo permite. */
-export function InstallApp() {
+export function InstallApp({ banner = false }: { banner?: boolean }) {
   const { t } = useLanguage();
   const [ready, setReady] = useState(false);
   const [ios, setIos] = useState(false);
@@ -43,7 +43,9 @@ export function InstallApp() {
 
   if (!ready && !ios) return null;
   return <>
-    <button type="button" className="button secondary" onClick={() => void install()}><Download size={18} aria-hidden />{t('Instalar app')}</button>
+    {banner
+      ? <div className="install-banner"><span className="install-icon" aria-hidden="true"><Download size={24} /></span><p><strong>{t('Instala la app')}</strong></p><button type="button" className="button primary" onClick={() => void install()}>{t('Instalar app')}</button></div>
+      : <button type="button" className="button secondary" onClick={() => void install()}><Download size={18} aria-hidden />{t('Instalar app')}</button>}
     {help && <Modal title={t('Instalar app')} close={() => setHelp(false)}>
       <p>{t('Toca el botón Compartir del navegador y elige «Agregar a inicio».')}</p>
     </Modal>}

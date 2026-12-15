@@ -909,3 +909,373 @@ dialog.lightbox .lb-count { position: absolute; bottom: 18px; left: 50%; transfo
 .eh-app .visit-form .filter-row { margin-bottom: 12px; }
 .eh-app .person-info.opens { cursor: pointer; }
 .eh-app .person-info.opens:hover strong { text-decoration: underline; }
+
+/* Foto grande, resumen, filtros y lista del panel */
+.eh-app .avatar-btn { background: var(--brand-sky); }
+.eh-app .avatar-btn:focus-visible { outline: 3px solid var(--brand-teal); outline-offset: 2px; }
+.eh-app .roster-photo { padding: 12px 0 12px 14px; display: grid; }
+.eh-app .roster-main { padding-left: 12px; }
+dialog.lightbox { overflow: hidden; }
+dialog.lightbox .lb-stage { position: absolute; inset: 0 0 70px; display: grid; place-items: center; overflow: hidden; }
+dialog.lightbox .lb-stage img { cursor: zoom-in; transition: transform .2s; touch-action: manipulation; }
+dialog.lightbox .lb-stage img.zoomed { cursor: zoom-out; max-width: 96vw; }
+dialog.lightbox .lb-bar { position: absolute; top: 16px; right: 16px; display: flex; gap: 10px; z-index: 2; }
+dialog.lightbox .lb-bar button { position: static; }
+dialog.lightbox .lb-caption { position: absolute; bottom: 14px; left: 0; right: 0; display: grid; justify-items: center; gap: 2px; color: #fff; text-align: center; padding: 0 70px; pointer-events: none; }
+dialog.lightbox .lb-caption span { font-size: 15px; opacity: .8; }
+dialog.lightbox .lb-count { bottom: auto; top: 22px; left: 16px; transform: none; }
+.eh-app .admin-stats { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.eh-app .admin-stats li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.eh-app .admin-stats strong { font-size: 26px; color: var(--brand-navy); line-height: 1.1; }
+.eh-app .admin-stats span { font-size: 14px; color: var(--muted); }
+.eh-app .add-bar { margin-bottom: 8px; }
+.eh-app .list-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; color: var(--muted); }
+.eh-app .bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 4px; position: sticky; top: 124px; z-index: 5; background: rgba(255,255,255,.95); }
+.eh-app .row-check { width: 22px; height: 22px; flex: none; }
+.eh-app .show-more { display: block; margin: 16px auto 0; }
+.eh-app .skeleton-list { display: grid; gap: 12px; }
+.eh-app .skeleton-list i { height: 78px; border-radius: 16px; background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%); background-size: 200% 100%; animation: eh-shimmer 1.2s infinite; }
+@keyframes eh-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .eh-app .skeleton-list i { animation: none; } dialog.lightbox .lb-stage img { transition: none; } }
+
+/* Avisos de confirmación */
+dialog.confirm { width: min(420px, calc(100% - 32px)); margin: auto; padding: 0; border: 0; border-radius: 24px; background: #fff; color: var(--ink, #1b2733); box-shadow: 0 24px 70px rgba(15,28,44,.35); overflow: visible; }
+dialog.confirm::backdrop { background: rgba(15,28,44,.55); backdrop-filter: blur(3px); }
+dialog.confirm[open] { animation: eh-pop .18s ease-out; }
+.confirm-card { display: grid; justify-items: center; gap: 10px; padding: 28px 24px 22px; text-align: center; }
+.confirm-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #e8f0fb; color: #1e3a5f; }
+.confirm-icon.danger { background: #fde8e6; color: #b3261e; }
+.confirm-card h2 { margin: 6px 0 0; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
+.confirm-card p { margin: 0; color: #5b6b7b; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin-top: 14px; }
+.confirm-actions .button { flex: 1 1 130px; justify-content: center; }
+@keyframes eh-pop { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { dialog.confirm[open] { animation: none; } }
+
+/* ---------- Espaciado responsive (nuevo panel) ---------- */
+.eh-app .modal { --mp: 24px; }
+@media (max-width: 700px) { .eh-app .modal { --mp: 20px; } }
+@media (max-width: 380px) { .eh-app .modal { --mp: 16px; } }
+.eh-app .modal:not(.wide) .modal-actions.sticky { bottom: calc(var(--mp) * -1); margin: 0 calc(var(--mp) * -1) calc(var(--mp) * -1); padding: 14px var(--mp) max(14px, env(safe-area-inset-bottom)); border-radius: 0 0 12px 12px; }
+
+.eh-app .admin-card { padding: clamp(16px, 4vw, 28px); margin-block: clamp(14px, 3vw, 24px); }
+.eh-app .admin-main .intro { padding: clamp(18px, 4.5vw, 28px); }
+.eh-app .person-row { padding: clamp(12px, 3vw, 16px) clamp(12px, 3vw, 18px); gap: clamp(10px, 2.5vw, 14px); }
+.eh-app .people-list { gap: clamp(8px, 2vw, 12px); }
+.eh-app .filter-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 4px clamp(8px, 2vw, 12px); }
+.eh-app .admin-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)); gap: clamp(8px, 2vw, 12px); margin-bottom: clamp(12px, 3vw, 16px); }
+.eh-app .admin-stats li { padding: clamp(10px, 2.5vw, 14px); }
+.eh-app .admin-stats strong { font-size: clamp(22px, 5vw, 28px); }
+.eh-app .admin-stats span { font-size: clamp(13px, 3.4vw, 14px); line-height: 1.25; }
+.eh-app .bulk-bar { top: 122px; gap: 8px 12px; padding: 8px 2px; }
+@media (min-width: 640px) { .eh-app .bulk-bar { top: 140px; } }
+.eh-app .roster-photo { padding: clamp(10px, 2.5vw, 12px) 0 clamp(10px, 2.5vw, 12px) clamp(10px, 2.5vw, 14px); }
+.eh-app .roster-main { padding: clamp(10px, 2.5vw, 12px) clamp(10px, 2.5vw, 14px); gap: clamp(8px, 2vw, 12px); }
+.eh-app .roster-actions { padding-right: clamp(2px, 1.5vw, 10px); }
+
+@media (max-width: 560px) {
+  .eh-app .add-bar .button, .eh-app .show-more { width: 100%; justify-content: center; }
+  .eh-app .person-row { align-items: flex-start; }
+  .eh-app .person-row .person-tags, .eh-app .person-row .person-actions { flex: 1 1 100%; }
+  .eh-app .person-row .person-actions .button { flex: 1 1 0; justify-content: center; }
+  .eh-app .person-row .person-tags select { flex: 1 1 100%; }
+  .eh-app .card-head > .admin-actions { width: 100%; }
+  .eh-app .card-head > .admin-actions .button { flex: 1 1 0; justify-content: center; }
+  .eh-app .bulk-bar .button { flex: 1 1 0; }
+  .eh-app .photo-row { gap: 12px; flex-wrap: wrap; }
+}
+
+/* Visor de fotos */
+dialog.lightbox .lb-bar { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: clamp(6px, 2vw, 10px); }
+dialog.lightbox .lb-count { top: max(20px, calc(env(safe-area-inset-top) + 8px)); left: max(12px, env(safe-area-inset-left)); }
+dialog.lightbox .lb-stage { inset: 0 0 clamp(64px, 12dvh, 84px); padding: 64px clamp(8px, 3vw, 24px) 8px; }
+dialog.lightbox .lb-stage img { max-width: 100%; max-height: 100%; }
+dialog.lightbox .lb-caption { bottom: max(12px, env(safe-area-inset-bottom)); padding: 0 clamp(16px, 8vw, 80px); }
+dialog.lightbox .lb-caption strong { font-size: clamp(16px, 4.2vw, 20px); }
+@media (max-width: 560px) {
+  dialog.lightbox button { width: 44px; height: 44px; }
+  dialog.lightbox .lb-nav.prev { left: 6px; } dialog.lightbox .lb-nav.next { right: 6px; }
+  dialog.lightbox .lb-caption { padding: 0 60px; min-height: 44px; align-content: center; }
+  dialog.lightbox .lb-nav { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; }
+}
+
+/* Avisos de confirmación */
+dialog.confirm { width: min(440px, calc(100% - clamp(20px, 6vw, 40px))); border-radius: clamp(18px, 5vw, 24px); }
+.confirm-card { gap: clamp(8px, 2vw, 10px); padding: clamp(22px, 6vw, 30px) clamp(16px, 5vw, 26px) clamp(16px, 4vw, 22px); }
+.confirm-icon { width: clamp(52px, 14vw, 64px); height: clamp(52px, 14vw, 64px); }
+.confirm-card h2 { font-size: clamp(18px, 5vw, 21px); }
+.confirm-card p { font-size: clamp(15px, 4vw, 16px); }
+.confirm-actions { gap: clamp(8px, 2vw, 10px); padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 380px) { .confirm-actions { flex-direction: column-reverse; } .confirm-actions .button { flex-basis: auto; width: 100%; } }
+
+/* ---------- Inicio con 3 opciones, Voluntarios y Regalar ---------- */
+.eh-app .hub { padding: 28px 0 8px; }
+.eh-app .hub h1 { font-size: clamp(32px, 6vw, 46px); margin: 4px 0 8px; }
+.eh-app .hub > p { font-size: 20px; color: var(--muted); margin-bottom: 24px; }
+.eh-app .hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.eh-app .hub-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+  min-height: 240px; padding: 28px 20px; cursor: pointer; font: inherit; color: var(--brand-navy);
+  background: #fff; border: 2px solid var(--line); border-radius: var(--radius, 14px); box-shadow: var(--shadow);
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.eh-app .hub-card strong { font-size: 28px; line-height: 1.15; }
+.eh-app .hub-text { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.eh-app .hub-text small { font-size: 18px; color: var(--muted); max-width: 24ch; overflow-wrap: anywhere; }
+.eh-app .hub-icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--brand-sky); }
+.eh-app .hub-card:hover, .eh-app .hub-card:focus-visible { transform: translateY(-3px); border-color: var(--brand-navy); }
+.eh-app .hub-volunteers .hub-icon { background: #e3f4e8; color: #1c6b3a; }
+.eh-app .hub-gifts .hub-icon { background: #fdeadb; color: #a1480f; }
+.eh-app .section-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 0 4px; }
+.eh-app .section-nav button:not(.button) {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 18px; font: inherit; font-size: 18px; font-weight: 600;
+  color: var(--brand-navy); background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+}
+.eh-app .section-nav button.active { background: var(--brand-navy); color: #fff; border-color: var(--brand-navy); }
+.eh-app .board { padding-top: 12px; }
+.eh-app .board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 8px 0 16px; }
+.eh-app .board-head h2 { margin: 0; font-size: clamp(28px, 5vw, 36px); }
+.eh-app .board-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.eh-app .board-actions .button { gap: 10px; }
+.eh-app .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.eh-app .chip-row button { min-height: 44px; padding: 8px 18px; font: inherit; font-size: 17px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--brand-navy); cursor: pointer; }
+.eh-app .chip-row button.active { background: var(--brand-navy); color: #fff; border-color: var(--brand-navy); }
+.eh-app .share-title { font-size: 22px; margin: 0 0 8px; }
+.eh-app .share-card.is-done { opacity: .6; }
+.eh-app .share-card.is-hidden { border-style: dashed; }
+.eh-app .share-card .person { margin: 8px 0 14px; }
+.eh-app .service-category.kind-gift { background: #fdeadb; color: #a1480f; }
+.eh-app .service-category.kind-help_offer { background: #e3f4e8; color: #1c6b3a; }
+.eh-app .service-category.kind-help_need { background: #e6eefb; color: #1f4f9a; }
+.eh-app .button.wa { background: #1a7f43; color: #fff; border-color: #1a7f43; gap: 10px; }
+.eh-app .button.wa:hover { background: #146636; }
+.eh-app .modal-actions.wrap { flex-wrap: wrap; }
+@media (max-width: 1000px) and (min-width: 801px) { .eh-app .hub-card { padding: 22px 14px; } .eh-app .hub-card strong { font-size: 24px; } }
+@media (max-width: 800px) {
+  .eh-app .hub-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .eh-app .hub-card { flex-direction: row; text-align: left; min-height: 120px; padding: 18px; gap: 16px; justify-content: flex-start; }
+  .eh-app .hub-text { align-items: flex-start; flex: 1; }
+  .eh-app .hub-text small { max-width: none; font-size: 17px; }
+  .eh-app .hub-card strong { display: block; font-size: 24px; }
+  .eh-app .hub-icon { flex: none; width: 72px; height: 72px; }
+  .eh-app .board-actions, .eh-app .board-actions .button { width: 100%; }
+}
+
+/* Tarjetas vivas: se ve que se tocan */
+.eh-app .hub-card { position: relative; animation: hub-in .5s ease both; }
+.eh-app .hub-card:nth-child(2) { animation-delay: .1s; }
+.eh-app .hub-card:nth-child(3) { animation-delay: .2s; }
+.eh-app .hub-icon { transition: transform .2s ease; animation: hub-bob 2.6s ease-in-out infinite; }
+.eh-app .hub-card:nth-child(2) .hub-icon { animation-delay: .35s; }
+.eh-app .hub-card:nth-child(3) .hub-icon { animation-delay: .7s; }
+.eh-app .hub-card:hover .hub-icon, .eh-app .hub-card:focus-visible .hub-icon { transform: scale(1.12) rotate(-4deg); animation: none; }
+.eh-app .hub-card:active { transform: scale(.97); }
+.eh-app .hub-card:hover { box-shadow: 0 14px 34px color-mix(in srgb, var(--brand-navy) 18%, transparent); }
+.eh-app .hub-services { border-color: #b9cdea; }
+.eh-app .hub-volunteers { border-color: #b4dfc3; }
+.eh-app .hub-gifts { border-color: #f1c9a6; }
+.eh-app .hub-tap {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 9px 18px; border-radius: 999px;
+  background: var(--brand-navy); color: #fff !important; font-size: 17px !important; font-weight: 700; animation: hub-pulse 2s ease-in-out infinite;
+}
+.eh-app .hub-volunteers .hub-tap { background: #1c6b3a; }
+.eh-app .hub-gifts .hub-tap { background: #a1480f; }
+.eh-app .hub-card:hover .hub-tap { animation: none; transform: translateX(4px); }
+@keyframes hub-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes hub-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes hub-pulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(30,58,95,.35); } 50% { transform: scale(1.06); box-shadow: 0 0 0 9px rgba(30,58,95,0); } }
+@media (prefers-reduced-motion: reduce) {
+  .eh-app .hub-card, .eh-app .hub-icon, .eh-app .hub-tap { animation: none; }
+}
+
+/* ================= Look moderno y minimalista ================= */
+.eh-app {
+  --radius: 20px;
+  --shadow: 0 1px 2px rgba(20,35,60,.05), 0 8px 24px rgba(20,35,60,.06);
+  --paper: #f7f8fa;
+  --line: #e8ebf0;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--sans);
+}
+.eh-app h1, .eh-app h2, .eh-app h3 { font-family: var(--sans); letter-spacing: -.02em; font-weight: 700; }
+.eh-app h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; }
+.eh-app .eyebrow { letter-spacing: .02em; text-transform: none; font-weight: 600; }
+.eh-app .button { border-radius: 14px; font-weight: 600; transition: transform .12s ease, box-shadow .2s ease, background .2s ease; }
+.eh-app .button:active { transform: scale(.98); }
+.eh-app .service-card, .eh-app .modal, .eh-app .gate-panel { border: 0; box-shadow: var(--shadow); }
+.eh-app .service-card { border-radius: var(--radius); }
+
+/* Inicio: tarjetas limpias, una sola idea cada una */
+.eh-app .hub { padding: 36px 0 12px; }
+.eh-app .hub > p { font-size: 19px; margin-bottom: 28px; }
+.eh-app .hub-grid { gap: 16px; }
+.eh-app .hub-card, .eh-app .hub-services, .eh-app .hub-volunteers, .eh-app .hub-gifts {
+  border: 0; border-radius: 24px; background: #fff; box-shadow: var(--shadow); min-height: 230px; gap: 8px;
+}
+.eh-app .hub-card strong { font-size: 26px; letter-spacing: -.02em; }
+.eh-app .hub-text small { font-size: 17px; }
+.eh-app .hub-icon { width: 76px; height: 76px; border-radius: 22px; background: var(--brand-sky); color: var(--brand-navy); animation: none; }
+.eh-app .hub-card .hub-icon svg { width: 38px; height: 38px; }
+.eh-app .hub-card:hover { box-shadow: 0 2px 4px rgba(20,35,60,.06), 0 18px 40px rgba(20,35,60,.12); }
+.eh-app .hub-card:hover .hub-icon { transform: scale(1.08); }
+.eh-app .hub-tap, .eh-app .hub-volunteers .hub-tap, .eh-app .hub-gifts .hub-tap {
+  background: transparent; color: var(--brand-navy) !important; padding: 6px 4px; margin-top: 8px; font-size: 16px !important; animation: none;
+  border-bottom: 2px solid currentColor; border-radius: 0;
+}
+.eh-app .hub-volunteers .hub-tap { color: #1c6b3a !important; }
+.eh-app .hub-gifts .hub-tap { color: #a1480f !important; }
+.eh-app .hub-tap svg { animation: hub-tap-nudge 1.8s ease-in-out infinite; }
+.eh-app .hub-card:hover .hub-tap { transform: none; }
+.eh-app .hub-card:hover .hub-tap svg { animation: none; transform: translateX(3px); }
+@keyframes hub-tap-nudge { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(4px, 4px); } }
+
+/* Menú de sección: control segmentado */
+.eh-app .section-nav {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 18px 0 6px;
+}
+.eh-app .section-nav .button { min-height: 44px; padding: 8px 16px; border: 0; background: transparent; color: var(--muted); font-size: 16px; }
+.eh-app .section-nav .button:hover { background: #fff; color: var(--brand-navy); }
+.eh-app .section-nav button:not(.button) { border: 0; background: #fff; box-shadow: var(--shadow); min-height: 44px; font-size: 16px; color: var(--muted); }
+.eh-app .section-nav button.active { background: var(--brand-navy); color: #fff; box-shadow: none; }
+
+/* Ayuda: tira simple al final + guía con pasos */
+.eh-app .help-strip {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  margin: 40px 0 8px; padding: 24px 28px; border-radius: 24px; background: var(--brand-navy); color: #fff;
+}
+.eh-app .help-strip h2 { margin: 0 0 4px; font-size: 24px; color: #fff; }
+.eh-app .help-strip p { margin: 0; color: rgba(255,255,255,.82); font-size: 18px; }
+.eh-app .help-strip .button { background: #fff; color: var(--brand-navy); }
+.eh-app .help-strip .button:hover { background: var(--brand-sky); }
+.eh-app .help-tabs { display: flex; gap: 6px; padding: 5px; margin-bottom: 18px; background: var(--paper); border-radius: 16px; }
+.eh-app .help-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: 12px; background: transparent; color: var(--muted); font-size: 16px; font-weight: 600; }
+.eh-app .help-tabs button.active { background: #fff; color: var(--brand-navy); box-shadow: var(--shadow); }
+.eh-app .help-steps { list-style: none; margin: 0 0 16px; padding: 0 !important; display: grid; gap: 10px; }
+.eh-app .help-steps li { display: flex; align-items: center; gap: 14px; margin: 0 !important; padding: 14px 16px; background: var(--paper); border-radius: 18px; }
+.eh-app .help-num { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-navy); color: #fff; font-weight: 700; font-size: 20px; }
+.eh-app .help-text { flex: 1; font-size: 19px; line-height: 1.4; }
+.eh-app .help-icon { color: var(--brand-navy); opacity: .75; }
+.eh-app .help-tip { padding: 14px 16px; border-radius: 16px; background: #fff7e6; color: #6b4a00; font-size: 17px; }
+
+@media (max-width: 800px) {
+  .eh-app .hub { padding-top: 20px; }
+  .eh-app .hub-card { min-height: 0; border-radius: 22px; }
+  .eh-app .hub-icon { width: 64px; height: 64px; }
+  .eh-app .hub-card .hub-icon svg { width: 32px; height: 32px; }
+  .eh-app .help-strip { padding: 22px 20px; }
+  .eh-app .help-strip .button { width: 100%; }
+  .eh-app .help-tabs button { flex-direction: column; gap: 2px; font-size: 14px; min-height: 56px; }
+  .eh-app .help-steps li { padding: 12px; gap: 12px; }
+  .eh-app .help-text { font-size: 18px; }
+  .eh-app .help-icon { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .eh-app .hub-tap svg { animation: none; } }
+
+/* Aviso legal discreto */
+.eh-app .disclaimer { margin: 6px 0 16px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.eh-app .disclaimer summary { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; list-style: none; padding: 8px 12px; border-radius: 12px; background: rgba(44,74,114,.05); }
+.eh-app .disclaimer summary::-webkit-details-marker { display: none; }
+.eh-app .disclaimer summary svg { margin-top: 2px; }
+.eh-app .disclaimer summary span { flex: 1; }
+.eh-app .disclaimer summary em { font-style: normal; font-weight: 600; text-decoration: underline; white-space: nowrap; color: var(--brand-navy); }
+.eh-app .disclaimer[open] summary em { display: none; }
+.eh-app .disclaimer ul { margin: 8px 0 0; padding: 0 12px 0 34px; }
+.eh-app .disclaimer li { margin-bottom: 6px; }
+.eh-app .footer-note { margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 640px; }
+.eh-app .help-legal { font-size: 14px; color: var(--muted); }
+
+/* Pie de página responsive: aviso a la izquierda, botón Salir a la derecha; en celular se apilan */
+.eh-app .eh-footer { width: min(1120px, calc(100% - 32px)); margin: 32px auto 0; padding: 20px 0 40px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.eh-app .eh-footer .footer-actions { order: 2; padding: 0; border: 0; flex: none; }
+.eh-app .eh-footer .footer-actions .button { min-height: 48px; padding: 10px 22px; font-size: 16px; font-weight: 600; }
+.eh-app .eh-footer .footer-note { order: 1; flex: 1 1 320px; margin: 0; max-width: 62ch; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .eh-app .eh-footer { flex-direction: column-reverse; align-items: stretch; text-align: center; padding-bottom: 32px; }
+  .eh-app .eh-footer .footer-actions, .eh-app .eh-footer .footer-actions .button { width: 100%; }
+  .eh-app .eh-footer .footer-note { flex: none; max-width: none; }
+}
+
+/* Idiomas al publicar */
+.eh-app .text-lang { margin-bottom: 14px; }
+.eh-app .lang-block + .lang-block { margin-top: 6px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.eh-app .lang-tag { display: inline-block; margin: 0 0 8px; padding: 2px 12px; border-radius: 999px; background: var(--brand-sky); color: var(--brand-navy); font-size: 14px; font-weight: 700; }
+.eh-app .share-btn { margin-top: 10px; }
+.eh-app .detail-text { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Tarjetas de Voluntarios y Donar: tamaño contenido y textos que no se salen */
+.eh-app .service-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.eh-app .share-card { padding: 16px; gap: 0; min-width: 0; overflow: hidden; }
+.eh-app .share-card .card-cover { aspect-ratio: 16 / 10; max-height: 190px; margin-bottom: 12px; }
+.eh-app .share-card .card-top { margin-bottom: 10px; gap: 6px; }
+.eh-app .share-card .service-category { font-size: 14px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; white-space: normal; }
+.eh-app .share-card .share-title { font-size: 19px; line-height: 1.25; margin: 0 0 6px; overflow-wrap: anywhere; hyphens: auto; }
+.eh-app .share-card .card-description { font-size: 16px; line-height: 1.45; margin-bottom: 8px; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.eh-app .share-card .location { font-size: 15px; margin-bottom: 8px; overflow-wrap: anywhere; align-items: flex-start; }
+.eh-app .share-card .person { margin: 4px 0 10px; gap: 10px; min-width: 0; }
+.eh-app .share-card .person h4 { margin: 0; font-size: 16px; overflow-wrap: anywhere; min-width: 0; }
+.eh-app .share-card .avatar { width: 40px !important; height: 40px !important; font-size: 15px; }
+.eh-app .share-card .contact-actions .button { width: 100%; min-height: 48px; font-size: 16px; padding: 8px 12px; white-space: normal; line-height: 1.25; }
+.eh-app .share-card .card-footer { flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding-top: 10px; }
+.eh-app .share-card .card-footer .text-button { font-size: 15px; min-height: 40px; white-space: normal; text-align: left; }
+.eh-app .example-badge { white-space: normal; overflow-wrap: anywhere; }
+.eh-app .service-card .card-footer { flex-wrap: wrap; gap: 4px 14px; }
+.eh-app .service-card .card-footer .text-button { white-space: normal; text-align: left; }
+.eh-app .modal .contact-actions .button { white-space: normal; }
+
+/* Aviso al dueño: ¿sigue abierta tu publicación? */
+.eh-app .pending-check { display: flex; align-items: center; gap: 16px; margin: 16px 0 4px; padding: 18px 20px; border-radius: 22px; background: #fff; box-shadow: var(--shadow); border-left: 6px solid #1c6b3a; }
+.eh-app .pending-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #e3f4e8; color: #1c6b3a; }
+.eh-app .pending-body { flex: 1; min-width: 0; }
+.eh-app .pending-q { margin: 0 0 12px; font-size: 20px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.eh-app .pending-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.eh-app .new-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #1c6b3a; color: #fff; font-size: 13px; font-weight: 700; }
+@media (max-width: 640px) {
+  .eh-app .pending-check { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+  .eh-app .pending-icon { width: 44px; height: 44px; }
+  .eh-app .pending-actions .button { flex: 1 1 100%; }
+}
+
+/* Panel: tarjetas plegables (acordeón) y ayuda de cada pestaña */
+.eh-app .tab-hint { margin: 4px 0 14px; font-size: 18px; color: var(--muted); }
+.eh-app .admin-card.fold { padding: 0; overflow: hidden; border: 0; box-shadow: var(--shadow); border-radius: var(--radius); }
+.eh-app .admin-card.fold > h2 { margin: 0; font-size: inherit; }
+.eh-app .fold-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 20px 24px; background: transparent; text-align: left; font-family: var(--sans); font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); min-height: 64px; }
+.eh-app .fold-head > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.eh-app .fold-head svg { transition: transform .2s ease; color: var(--brand-navy); }
+.eh-app .fold.is-open .fold-head svg { transform: rotate(180deg); }
+.eh-app .fold-head:hover { background: var(--brand-sky); }
+.eh-app .fold-count { font-style: normal; padding: 2px 12px; border-radius: 999px; background: var(--brand-sky); font-size: 15px; }
+.eh-app .fold-body { padding: 0 24px 24px; }
+.eh-app .fold-body[hidden] { display: none; }
+@media (max-width: 800px) {
+  .eh-app .fold-head { padding: 16px; font-size: 20px; min-height: 60px; }
+  .eh-app .fold-body { padding: 0 16px 18px; }
+  .eh-app .tab-hint { font-size: 16px; }
+  .eh-app .admin-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .eh-app .admin-actions .button { flex: 1 1 100%; }
+}
+
+/* Botones del panel: menos grandes, mejor ajustados */
+.eh-app .admin-main .button:not(.big) { min-height: 46px; padding: 8px 16px; font-size: 16px; border-radius: 12px; }
+.eh-app .admin-main .seg.big { padding: 4px; }
+.eh-app .admin-main .seg.big button { min-height: 44px; font-size: 16px; padding: 0 10px; flex: 1 1 0; white-space: normal; line-height: 1.2; }
+.eh-app .admin-main .admin-actions { align-items: flex-start; }
+
+/* Instalar app: va fuera de las tarjetas */
+.eh-app .admin-foot { display: flex; justify-content: center; padding: 8px 0 24px; }
+.eh-app .fold-eyebrow { display: block; font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-bottom: 2px; }
+@media (max-width: 560px) { .eh-app .admin-main .admin-actions > * { flex: 1 1 100%; } .eh-app .admin-foot .button { width: 100%; } }
+.eh-app .audit-row { display: flex; align-items: center; gap: 14px; }
+.eh-app .audit-row .avatar { flex: none; }
+.eh-app .audit-row .person-info { min-width: 0; overflow-wrap: anywhere; }
+
+/* Aviso de instalar la app: se nota, arriba del contenido */
+.eh-app .install-banner { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; padding: 14px 16px; border-radius: 18px; background: var(--brand-navy); color: #fff; box-shadow: var(--shadow); }
+.eh-app .install-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.16); }
+.eh-app .install-banner p { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; }
+.eh-app .install-banner strong { font-size: 18px; }
+.eh-app .install-banner p span { font-size: 15px; color: rgba(255,255,255,.82); }
+.eh-app .install-banner .button { background: #fff; color: var(--brand-navy); flex: none; }
+.eh-app .install-banner .button:hover { background: var(--brand-sky); }
+@media (max-width: 640px) { .eh-app .install-banner { flex-wrap: wrap; } .eh-app .install-banner p { flex: 1 1 calc(100% - 70px); } .eh-app .install-banner .button { width: 100%; } }
+.eh-app .install-banner p { align-self: center; }

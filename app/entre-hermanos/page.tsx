@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Heart, Leaf, MapPin, MessageCircle, Phone, Search, X, Check } from 'lucide-react';
+import { Share2, HelpCircle, ArrowLeft, MousePointerClick, Gift, HandHeart, Heart, Leaf, MapPin, MessageCircle, Phone, Search, Wrench, X, Check } from 'lucide-react';
+import { LangChoice, TextFields } from '@/components/entre-hermanos/lang-choice';
+import { modeOf, pack, pick, slots, type TextMode } from '@/lib/entre-hermanos/text-lang';
+import { Disclaimer } from '@/components/entre-hermanos/disclaimer';
+import { HelpGuide } from '@/components/entre-hermanos/help-guide';
+import { CommunityBoard, PendingCheck } from '@/components/entre-hermanos/community-board';
+import { isUuid, itemLink, shareLink } from '@/lib/entre-hermanos/share';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { CodeGate } from '@/components/entre-hermanos/membership-access';
 import { Modal } from '@/components/entre-hermanos/modal';
@@ -13,6 +19,8 @@ import { ZonePicker, splitZones } from '@/components/entre-hermanos/zone-picker'
 import { languageNames, langsOf, type Lang, formatPhone } from '@/lib/entre-hermanos/directory';
 import { categories, DEFAULT_PHONE, SESSION_KEY, serviceAreas, emptyStore, filterProfiles, initials, normalize, normalizePhone, orderProfiles, parseGateSession, parseStore, phoneDigits, STORAGE_KEY, validateContact, validateProfile, whatsappPhone, type GateSession, type Profile, type Store } from '@/lib/entre-hermanos/directory';
 
+type View = 'hub' | 'services' | 'volunteers' | 'gifts';
+
 function ContactActions({ profile }: { profile: Profile }) {
   const { t } = useLanguage();
   const [preview, setPreview] = useState<'phone' | 'whatsapp' | null>(null);
@@ -21,7 +29,7 @@ function ContactActions({ profile }: { profile: Profile }) {
   const whatsapp = whatsappPhone(profile);
   return <><div className="contact-actions">
     {profile.phone && (examplePhone ? <button className="button primary" onClick={() => setPreview('phone')}><Phone size={20} />{t('Llamar')}</button> : <a className="button primary" href={`tel:+${phoneDigits(profile.phone)}`}><Phone size={20} />{t('Llamar')}</a>)}
-    {whatsapp && (exampleWhatsApp ? <button className="button secondary" onClick={() => setPreview('whatsapp')}><MessageCircle size={20} />{t('Escribir por WhatsApp')}</button> : <a className="button secondary" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t('Hola {name}, vi tu servicio en Entre Hermanos y quisiera más información.', { name: profile.name }))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} />{t('Escribir por WhatsApp')}</a>)}
+    {whatsapp && (exampleWhatsApp ? <button className="button secondary" onClick={() => setPreview('whatsapp')}><MessageCircle size={20} />{t('Escribir por WhatsApp')}</button> : <a className="button secondary" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t('Hola {name}, vi tu servicio en {app} y quisiera más información.\n{link}', { name: profile.name.split(' ')[0], app: t('Entre Hermanos'), link: itemLink('services', profile.id) }))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} />{t('Escribir por WhatsApp')}</a>)}
     {examplePhone && <small className="example-contact">{t('Celular y WhatsApp de ejemplo')}: {formatPhone(DEFAULT_PHONE)}</small>}
     {!profile.phone && !whatsapp && <p>{t('Esta persona aún no ha añadido su contacto.')}</p>}
   </div>{preview && <Modal title={t('Contacto de ejemplo')} close={() => setPreview(null)}><div className="alert-content"><span className="alert-icon">{preview === 'phone' ? <Phone size={28} /> : <MessageCircle size={28} />}</span><h3>{formatPhone(DEFAULT_PHONE)}</h3><p>{t('Este número es de demostración. Con un contacto real, este botón abrirá la llamada o el chat de WhatsApp.')}</p><button className="button primary" onClick={() => setPreview(null)}>{t('Entendido')}</button></div></Modal>}</>;
@@ -37,6 +45,10 @@ function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete
 }) {
   const { t } = useLanguage();
   const [draft, setDraft] = useState(profile);
+  const [mode, setMode] = useState<TextMode>(modeOf(profile));
+  const [es, setEs] = useState(slots(profile).es);
+  const [en, setEn] = useState(slots(profile).en);
+  const merged = { ...draft, ...pack(mode, es, en) };
   const [step, setStep] = useState(1);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [custom, setCustom] = useState(!allCategories.includes(profile.category));
@@ -46,7 +58,7 @@ function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete
   const [saveError, setSaveError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(profile);
+  const dirty = JSON.stringify(merged) !== JSON.stringify({ ...profile, ...pack(modeOf(profile), slots(profile).es, slots(profile).en) });
   const close = () => { if (saving) return; if (dirty) setDiscard(true); else cancel(); };
   const update = (key: keyof Profile, value: string | boolean | string[]) => { setDraft(d => ({ ...d, [key]: value })); setErrors({}); };
   const go = (next: number) => { setStep(next); setErrors({}); requestAnimationFrame(() => heading.current?.focus()); };
@@ -55,7 +67,8 @@ function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (saving) return;
-    const next = step === 1 ? { ...validateContact(draft, true), ...(!draft.name.trim() ? { name: 'Escribe tu nombre (máximo 80 caracteres).' } : {}) } : validateProfile(step === 2 ? { ...draft, offering: true } : draft);
+    const next = step === 1 ? { ...validateContact(draft, true), ...(!draft.name.trim() ? { name: 'Escribe tu nombre (máximo 80 caracteres).' } : {}) } : validateProfile(step === 2 ? { ...merged, offering: true } : merged);
+    if (step >= 2 && mode === 'both') { if (merged.titleAlt.length < 5 || merged.titleAlt.length > 100) next.titleAlt = 'Agrega un título de 5 a 100 caracteres.'; if (merged.descriptionAlt.length < 20 || merged.descriptionAlt.length > 600) next.descriptionAlt = 'Describe tu servicio en 20 a 600 caracteres.'; }
     if (supabase && !/^\+[1-9]\d{7,14}$/.test(normalizePhone(draft.phone))) next.phone = 'Agrega un teléfono real para publicar.';
     if (supabase && draft.whatsappDifferent && !/^\+[1-9]\d{7,14}$/.test(normalizePhone(draft.whatsappNumber || ''))) next.whatsappNumber = 'Agrega un WhatsApp real para publicar.';
     setErrors(next);
@@ -63,7 +76,7 @@ function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete
     if (step < 3) go(step + 1);
     else {
       setSaving(true); setSaveError('');
-      try { await save({ ...draft, name: draft.name.trim(), category: draft.category.trim(), title: draft.title.trim(), description: draft.description.trim(), zone: draft.zone.trim(), phone: normalizePhone(draft.phone), whatsappNumber: normalizePhone(draft.whatsappNumber || '') }); }
+      try { await save({ ...merged, name: draft.name.trim(), category: draft.category.trim(), zone: draft.zone.trim(), phone: normalizePhone(draft.phone), whatsappNumber: normalizePhone(draft.whatsappNumber || '') }); }
       catch { setSaveError('No se pudo guardar el servicio. Revisa tu conexión y tu acceso e inténtalo de nuevo.'); }
       finally { setSaving(false); }
     }
@@ -98,16 +111,16 @@ function ProfileForm({ profile, allCategories, save, cancel, canDelete, onDelete
         <p className="required-note">{t('Solo lo necesario. Todos los campos de este paso son obligatorios.')}</p>
         <label className="field">{t('Oficio o especialidad')} *<select required value={custom ? '__custom' : draft.category} onChange={e => { setCustom(e.target.value === '__custom'); update('category', e.target.value === '__custom' ? '' : e.target.value); }} {...props('category')}>{allCategories.map(c => <option key={c} value={c}>{t(c)}</option>)}<option value="__custom">{t('+ Agregar mi oficio')}</option></select>{!custom && error('category')}</label>
         {custom && <label className="field">{t('¿Cuál es tu oficio?')} *<input required maxLength={50} value={draft.category} onChange={e => update('category', e.target.value)} {...props('category')} />{error('category')}</label>}
-        <label className="field">{t('Nombre de tu servicio')} *<input required placeholder={t('Por ejemplo: reparación de baños y cocinas')} maxLength={100} value={draft.title} onChange={e => update('title', e.target.value)} {...props('title')} />{error('title')}</label>
-        <label className="field">{t('¿Qué trabajos realizas?')} *<textarea required rows={4} maxLength={600} value={draft.description} onChange={e => update('description', e.target.value)} {...props('description')} /><small>{t('Describe tu servicio en unas pocas frases.')}</small>{error('description')}</label>
+        <LangChoice mode={mode} onChange={m => { setMode(m); setErrors({}); }} />
+        <TextFields mode={mode} es={es} en={en} setEs={v => { setEs(v); setErrors({}); }} setEn={v => { setEn(v); setErrors({}); }} errEs={mode === 'en' ? undefined : { title: errors.title, description: errors.description }} errEn={mode === 'es' ? undefined : mode === 'en' ? { title: errors.title, description: errors.description } : { title: errors.titleAlt, description: errors.descriptionAlt }} titleLabel={t('Nombre de tu servicio')} descLabel={t('¿Qué trabajos realizas?')} placeholder={t('Por ejemplo: reparación de baños y cocinas')} hint={t('Describe tu servicio en unas pocas frases.')} titleMax={100} descMax={600} />
         <fieldset className="field lang-field" {...props('languages')}><legend>{t('Idiomas que hablas')} *</legend><div className="lang-options">{(['es', 'en'] as Lang[]).map(l => { const on = langsOf(draft).includes(l); return <button type="button" key={l} role="checkbox" aria-checked={on} className={on ? 'on' : ''} onClick={() => { const cur = langsOf(draft); const next = on ? cur.filter(x => x !== l) : [...cur, l]; update('languages', next); }}>{languageNames[l]}</button>; })}</div><small>{t('Marca los dos si hablas español e inglés.')}</small>{error('languages')}</fieldset>
         <div className="field">{t('Ciudad o zona donde trabajas')} *<ZonePicker value={draft.zone} onChange={v => update('zone', v)} ariaProps={props('zone')} placeholder={t('Escribe otra zona…')} addLabel={t('Agregar')} removeLabel={t('Quitar')} /><small>{t('Puedes elegir varias zonas. NYC, New Jersey, Yonkers, Vermont y zonas cercanas.')}</small>{error('zone')}</div>
         {supabase && <div className="field">{t('Fotos de tu trabajo (opcional)')}<PhotoDropzone photos={draft.photos || []} folder={draft.userId} onChange={v => update('photos', v)} label={t('Arrastra tus fotos aquí')} hint={t('o toca para elegirlas')} remove={t('Quitar foto')} cover={t('Portada')} /></div>}
       </>}
       {step === 3 && <>
-        <div className="review"><h4>{draft.name}</h4><p><strong>{t(draft.category)}</strong> · {draft.zone}</p><p>{draft.title}</p><p>{draft.description}</p><p>{t('Teléfono de contacto')}: {formatPhone(draft.phone)}</p><p>WhatsApp: {draft.phoneIsWhatsApp ? formatPhone(draft.phone) : draft.whatsappDifferent ? formatPhone(draft.whatsappNumber) : t('No')}</p><p>{t(draft.availability)}</p></div>
+        <div className="review"><h4>{draft.name}</h4><p><strong>{t(draft.category)}</strong> · {draft.zone}</p><p>{merged.title}</p><p>{merged.description}</p>{mode === 'both' && <><p lang="en">{merged.titleAlt}</p><p lang="en">{merged.descriptionAlt}</p></>}<p>{t('Teléfono de contacto')}: {formatPhone(draft.phone)}</p><p>WhatsApp: {draft.phoneIsWhatsApp ? formatPhone(draft.phone) : draft.whatsappDifferent ? formatPhone(draft.whatsappNumber) : t('No')}</p><p>{t(draft.availability)}</p></div>
         <label className="check-label"><input type="checkbox" checked={draft.offering} onChange={e => update('offering', e.target.checked)} />{t('Mostrar mi servicio y teléfono en el directorio')}</label>
-        <p className="notice">{t(supabase ? 'Al publicar, tu nombre, servicio y contacto serán visibles para quienes consulten el directorio. Puedes retirar tu servicio cuando quieras.' : 'Esta demostración guarda tu servicio solo en este navegador. No se comparte con otros dispositivos.')}</p>
+        <p className="notice">{t(supabase ? 'Al publicar, tu nombre, servicio y contacto serán visibles para quienes consulten el directorio. Puedes retirar tu servicio cuando quieras. La iglesia no se hace responsable de los trabajos que acuerdes con otros hermanos.' : 'Esta demostración guarda tu servicio solo en este navegador. No se comparte con otros dispositivos.')}</p>
         {canDelete && <button type="button" className="text-button danger-link" disabled={saving} onClick={() => setConfirmDelete(true)}>{t('Eliminar mi servicio')}</button>}
       </>}
       <div className="modal-actions"><button disabled={saving} type="button" className="button secondary" onClick={step > 1 ? () => go(step - 1) : close}>{t(step > 1 ? 'Volver' : 'Cancelar')}</button><button disabled={saving} className="button primary">{t(saving ? 'Guardando…' : step < 3 ? 'Continuar' : draft.offering ? 'Guardar y publicar' : 'Guardar sin publicar')}<Check size={18} /></button></div>
@@ -138,6 +151,9 @@ export default function Home() {
   const [lightbox, setLightbox] = useState<{ photos: string[]; start: number } | null>(null);
   const [help, setHelp] = useState(false);
   const [toast, setToast] = useState('');
+  const [view, setView] = useState<View>('hub');
+  const [tick, setTick] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
   const results = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     setGate(parseGateSession(localStorage.getItem(SESSION_KEY)));
@@ -155,6 +171,27 @@ export default function Home() {
     } catch { setWarning('No pudimos leer los datos guardados en este navegador.'); }
     setReady(true);
   }, []);
+  // La dirección dice dónde estás (?v=servicios|voluntarios|regalos) y qué publicación abrir (?id=), para poder compartir enlaces.
+  useEffect(() => {
+    const read = () => {
+      const q = new URLSearchParams(window.location.search);
+      const v = q.get('v');
+      setView(v === 'services' || v === 'volunteers' || v === 'gifts' ? v : 'hub');
+      const id = q.get('id');
+      setOpenId(isUuid(id) ? id : null);
+    };
+    read();
+    window.addEventListener('popstate', read);
+    return () => window.removeEventListener('popstate', read);
+  }, []);
+  const go = (next: View) => {
+    const url = new URL(window.location.href);
+    url.search = '';
+    if (next !== 'hub') url.searchParams.set('v', next);
+    window.history.pushState(null, '', url);
+    setView(next); setOpenId(null); setDetail(null); window.scrollTo(0, 0);
+  };
+  const clearId = () => { setOpenId(null); const url = new URL(window.location.href); url.searchParams.delete('id'); window.history.replaceState(null, '', url); };
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 8000); return () => clearTimeout(timer); }, [toast]);
   const commit = (next: Store) => {
     setStore(next);
@@ -197,7 +234,7 @@ export default function Home() {
   };
   const openEditor = (p?: Profile) => {
     if (remote.active && remote.member?.status !== 'approved') { return; }
-    setEditor(p || user || {
+    setEditor(p || (user && !user.title ? { ...user, offering: true, languages: user.languages || ['es'] } : user) || {
       id: crypto.randomUUID(),
       name: gate?.name || '',
       phone: gate?.phone || DEFAULT_PHONE,
@@ -261,6 +298,15 @@ export default function Home() {
     setToast(saved ? 'Tu servicio se eliminó de este navegador.' : 'Cambio aplicado solo durante esta sesión.');
     return saved;
   };
+  useEffect(() => {
+    if (view !== 'services' || !openId || !ready || remote.member?.status !== 'approved') return;
+    const found = store.profiles.find(p => p.id === openId && p.offering);
+    if (found) setDetail(found); else setToast('Esta publicación ya no está disponible.');
+    clearId();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, openId, ready, remote.member?.status, store.profiles]);
+  const text = (p: Profile) => p.demo ? { title: t(p.title), description: t(p.description), foreign: false, written: locale } : pick(p, locale);
+  const doShare = async (p: Profile) => { const r = await shareLink('services', p.id, text(p).title); if (r === 'copied') setToast('Enlace copiado.'); else if (r === 'failed') setToast('No se pudo compartir. Inténtalo de nuevo.'); };
   const isAdmin = remote.active && remote.member?.status === 'approved' && remote.member.role === 'admin';
   const canManage = (id: string) => {
     if (!store.profiles.some(p => p.id === id)) return false;
@@ -287,6 +333,21 @@ export default function Home() {
   return <>
     <main id="main" className="directory-main">
       {(warning || remote.error) && <div className="form-error" role="alert">{t(warning || remote.error)}{remote.active && <button className="text-button" onClick={() => void remote.reload()}>{t("Reintentar")}</button>}</div>}
+      <PendingCheck userId={remote.user?.id} changed={() => setTick(n => n + 1)} notify={setToast} />
+      {view === 'hub' ? <section className="hub" aria-labelledby="hub-title">
+        <span className="eyebrow">{gate ? `${t('Hola,')} ${gate.name}` : t('Iglesia Alianza Oasis')}</span>
+        <h1 id="hub-title">{t('¿Qué quieres hacer hoy?')}</h1>
+        <p>{t('Toca una opción para empezar.')}</p>
+        <div className="hub-grid">
+          <button type="button" className="hub-card hub-services" onClick={() => go('services')}><span className="hub-icon" aria-hidden="true"><Wrench size={44} /></span><span className="hub-text"><strong>{t('Servicios')}</strong><small>{t('Servicios entre hermanos')}</small><span className="hub-tap" aria-hidden="true"><MousePointerClick size={20} />{t('Toca aquí')}</span></span></button>
+          <button type="button" className="hub-card hub-volunteers" onClick={() => go('volunteers')}><span className="hub-icon" aria-hidden="true"><HandHeart size={44} /></span><span className="hub-text"><strong>{t('Voluntarios')}</strong><small>{t('Ayudar o pedir ayuda.')}</small><span className="hub-tap" aria-hidden="true"><MousePointerClick size={20} />{t('Toca aquí')}</span></span></button>
+          <button type="button" className="hub-card hub-gifts" onClick={() => go('gifts')}><span className="hub-icon" aria-hidden="true"><Gift size={44} /></span><span className="hub-text"><strong>{t('Donar')}</strong><small>{t('Dar algo a un hermano.')}</small><span className="hub-tap" aria-hidden="true"><MousePointerClick size={20} />{t('Toca aquí')}</span></span></button>
+        </div>
+      </section> : <nav className="section-nav" aria-label={t('Navegación principal')}>
+        <button type="button" className="button secondary" onClick={() => go('hub')}><ArrowLeft size={20} />{t('Volver al inicio')}</button>
+        {([['services', 'Servicios', Wrench], ['volunteers', 'Voluntarios', HandHeart], ['gifts', 'Donar', Gift]] as const).map(([id, label, Icon]) => <button type="button" key={id} aria-current={view === id ? 'page' : undefined} className={view === id ? 'active' : ''} onClick={() => go(id)}><Icon size={20} aria-hidden="true" />{t(label)}</button>)}
+      </nav>}
+      {view === 'services' && <>
       <section className="intro">
         <span className="eyebrow">{gate ? `${t('Hola,')} ${gate.name}` : t('Iglesia Alianza Oasis')}</span>
         <h1>{t('Encuentra a alguien que pueda ayudarte')}</h1>
@@ -303,17 +364,19 @@ export default function Home() {
           <label className="field">{t('Idioma que necesitas')}<select value={language} onChange={e => setLanguage(e.target.value as Lang | '')}><option value="">{t('Cualquier idioma')}</option>{(['es', 'en'] as Lang[]).filter(l => langCounts.has(l) || language === l).map(l => <option key={l} value={l}>{languageNames[l]} ({langCounts.get(l) || 0})</option>)}</select></label>
           <button className="button primary"><Search size={20} />{t('Buscar')}</button>
         </form>
+        <Disclaimer topic="services" className="in-services" />
         <div className="results-bar"><h2 tabIndex={-1} ref={results}>{t(tab === 'favorites' ? 'Mis servicios guardados' : 'Servicios disponibles')}</h2><p role="status">{list.length} {t(list.length === 1 ? 'servicio encontrado' : 'servicios encontrados')}</p>{(query || category || zone || language) && <button className="button secondary" onClick={reset}>{t('Ver todos')}</button>}</div>
         {list.length > 0 ? <div className="service-grid">{list.map(p => <article className="service-card" key={p.id}>
           {!!p.photos?.length && <button type="button" className="card-cover" aria-label={`${t('Ver foto')}: ${p.name}`} onClick={() => setLightbox({ photos: p.photos!, start: 0 })}><img src={p.photos[0]} alt="" loading="lazy" />{p.photos.length > 1 && <span>+{p.photos.length - 1}</span>}</button>}
-          <div className="card-top"><span className="service-category">{t(p.category)}</span>{p.demo && <span className="example-badge">{t('Ejemplo')}</span>}{canManage(p.id) && <span className="example-badge">{t('Tu servicio')}</span>}</div>
+          <div className="card-top"><span className="service-category">{t(p.category)}</span>{p.demo && <span className="example-badge">{t('Ejemplo')}</span>}{canManage(p.id) && <span className="example-badge">{t('Tu servicio')}</span>}{text(p).foreign && <span className="example-badge">{t(p.lang === 'en' ? 'Escrito en inglés' : 'Escrito en español')}</span>}</div>
           <div className="person"><span className="avatar" aria-hidden="true">{p.photoUrl ? <img src={p.photoUrl} alt="" /> : initials(p.name)}</span><h3>{p.name}</h3></div>
           <p className="location"><MapPin size={18} aria-hidden="true" />{p.zone}</p>
           <p className="langs"><span>{t('Habla')}:</span> {langsOf(p).map(l => languageNames[l]).join(' · ')}</p>
-          <h4>{p.demo ? t(p.title) : p.title}</h4><p className="card-description">{p.demo ? t(p.description) : p.description}</p>
+          <h4>{text(p).title}</h4><p className="card-description">{text(p).description}</p>
           <ContactActions profile={p} />
           <div className="card-footer">
             <button className="text-button" onClick={() => setDetail(p)}>{t('Ver más información')}</button>
+            <button className="text-button" onClick={() => void doShare(p)}><Share2 size={18} />{t('Compartir')}</button>
             {canManage(p.id) ? (
               <button className="text-button" onClick={() => openEditor(p)}>{t('Editar o eliminar')}</button>
             ) : (
@@ -321,15 +384,16 @@ export default function Home() {
             )}
           </div>
         </article>)}</div> : <div className="empty-state"><h3>{t(tab === 'favorites' && !query && !category && !zone ? 'Todavía no tienes servicios guardados' : 'No encontramos servicios con esta búsqueda')}</h3><p>{t(tab === 'favorites' && !query && !category && !zone ? 'Pulsa Guardar en un servicio para encontrarlo aquí después.' : 'Prueba con otro servicio o consulta todas las zonas.')}</p><button className="button primary" onClick={() => { reset(); setTab('directory'); }}>{t('Ver todos los servicios')}</button></div>}
-      </section>
-      <section className="support"><div><h2>{t('¿Necesitas ayuda para usar la web?')}</h2><p>{t('Pide a alguien de tu iglesia que te acompañe a buscar o publicar un servicio.')}</p><button className="button secondary" onClick={() => setHelp(true)}>{t('Ver instrucciones sencillas')}</button></div>{!remote.active && store.profiles.length > 0 && <div><h2>{t('Mis perfiles en este navegador')}</h2><p>{t('Elige el perfil que quieres editar o eliminar. Este acceso es una demostración, sin contraseña.')}</p><div className="profile-list">{store.profiles.map(p => <button className="button secondary" key={p.id} onClick={() => openEditor(p)}>{p.name}</button>)}</div><button className="text-button" onClick={() => openEditor({ id: crypto.randomUUID(), name: '', phone: DEFAULT_PHONE, category: 'Electricidad', title: '', description: '', zone: '', offering: true, availability: 'Consultar disponibilidad', phoneIsWhatsApp: true, whatsappDifferent: false })}>{t('Añadir otro perfil')}</button></div>}</section>
+      </section></>}
+      {(view === 'volunteers' || view === 'gifts') && <CommunityBoard key={`${view}-${tick}`} group={view} me={user} userId={remote.user?.id} canModerate={remote.member?.role === 'admin' || remote.member?.role === 'editor'} openId={openId} opened={clearId} notify={setToast} />}
+      <section className="help-strip"><div><h2>{t('¿Necesitas ayuda para usar la web?')}</h2><p>{t('Te lo explicamos paso a paso, con dibujos.')}</p></div><button className="button primary big" onClick={() => setHelp(true)}><HelpCircle size={24} />{t('Ver cómo se usa')}</button></section>
     </main>
     <footer className="eh-footer"><div className="footer-actions">
                     {remote.active ? <button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button> : <button className="button secondary" onClick={leaveGate}>{t('Salir')}</button>}
-        </div></footer>
+        </div><p className="footer-note">{t('Entre Hermanos es una ayuda entre hermanos. La iglesia no se hace responsable de los acuerdos, trabajos, ayudas ni donaciones.')}</p></footer>
     {editor && <ProfileForm profile={editor} allCategories={allCategories} save={save} cancel={() => setEditor(null)} canDelete={canManage(editor.id)} onDelete={() => removeService(editor.id)} />}
-    {detail && <Modal title={t('Información del servicio')} close={() => setDetail(null)}><span className="service-category">{t(detail.category)}</span><div className="person detail-person">{detail.photoUrl ? <button type="button" className="avatar avatar-btn" aria-label={t('Ver foto')} onClick={() => setLightbox({ photos: [detail.photoUrl!], start: 0 })}><img src={detail.photoUrl} alt="" /></button> : <span className="avatar" aria-hidden="true">{initials(detail.name)}</span>}<h3>{detail.name}</h3></div>{!!detail.photos?.length && <div className="detail-photos">{detail.photos.map((u, n) => <button type="button" key={u} aria-label={`${t('Ver foto')} ${n + 1}`} onClick={() => setLightbox({ photos: detail.photos!, start: n })}><img src={u} alt="" loading="lazy" /></button>)}</div>}<h4>{detail.demo ? t(detail.title) : detail.title}</h4><p>{detail.demo ? t(detail.description) : detail.description}</p><p className="location"><MapPin size={18} />{detail.zone}</p><p className="langs"><span>{t('Habla')}:</span> {langsOf(detail).map(l => languageNames[l]).join(' · ')}</p><p>{t(detail.availability)}</p><ContactActions profile={detail} /><p className="notice">{t('Acuerda el alcance del trabajo, precio y disponibilidad directamente con quien ofrece el servicio.')}</p></Modal>}
-    {help && <Modal title={t('Cómo usar Entre Hermanos')} close={() => setHelp(false)}><h3>{t('Para buscar ayuda')}</h3><ol><li>{t('Escribe el servicio que necesitas o elige un oficio.')}</li><li>{t('Elige tu ciudad o deja Todas las zonas.')}</li><li>{t('Pulsa Buscar y revisa los servicios.')}</li><li>{t('Pulsa Llamar o Escribir por WhatsApp en el servicio que te interese.')}</li></ol><h3>{t('Para ofrecer un servicio')}</h3><p>{t('Pulsa Ofrecer mis servicios. Completa tus datos, describe tu trabajo y revisa la información antes de publicarla.')}</p><p>{t('Pulsa Guardar para volver a encontrar un servicio en Mis guardados.')}</p><p className="notice">{t('Los ejemplos no tienen contactos reales. Esta demostración no comparte datos entre dispositivos.')}</p></Modal>}
+    {detail && <Modal title={t('Información del servicio')} close={() => setDetail(null)}><span className="service-category">{t(detail.category)}</span><div className="person detail-person">{detail.photoUrl ? <button type="button" className="avatar avatar-btn" aria-label={t('Ver foto')} onClick={() => setLightbox({ photos: [detail.photoUrl!], start: 0 })}><img src={detail.photoUrl} alt="" /></button> : <span className="avatar" aria-hidden="true">{initials(detail.name)}</span>}<h3>{detail.name}</h3></div>{!!detail.photos?.length && <div className="detail-photos">{detail.photos.map((u, n) => <button type="button" key={u} aria-label={`${t('Ver foto')} ${n + 1}`} onClick={() => setLightbox({ photos: detail.photos!, start: n })}><img src={u} alt="" loading="lazy" /></button>)}</div>}<h4>{text(detail).title}</h4>{text(detail).foreign && <p><span className="example-badge">{t(detail.lang === 'en' ? 'Escrito en inglés' : 'Escrito en español')}</span></p>}<p className="detail-text">{text(detail).description}</p><p className="location"><MapPin size={18} />{detail.zone}</p><p className="langs"><span>{t('Habla')}:</span> {langsOf(detail).map(l => languageNames[l]).join(' · ')}</p><p>{t(detail.availability)}</p><ContactActions profile={detail} /><button type="button" className="button secondary share-btn" onClick={() => void doShare(detail)}><Share2 size={18} />{t('Compartir')}</button><p className="notice">{t('Acuerda el alcance del trabajo, precio y disponibilidad directamente con quien ofrece el servicio.')} {t('La iglesia no se hace responsable de los trabajos entre hermanos.')}</p></Modal>}
+    {help && <HelpGuide start={view === 'volunteers' || view === 'gifts' ? view : 'services'} close={() => setHelp(false)} />}
     {lightbox && <Lightbox photos={lightbox.photos} start={lightbox.start} close={() => setLightbox(null)} />}
     {toast && <div className="toast" role="status"><Check size={20} /><span>{t(toast)}</span><button aria-label={t('Cerrar aviso')} onClick={() => setToast('')}><X size={22} /></button></div>}
   </>;

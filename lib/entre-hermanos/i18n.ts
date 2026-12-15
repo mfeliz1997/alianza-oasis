@@ -8,6 +8,7 @@ export function detectLocale(languages: readonly string[]): Locale {
   return 'en';
 }
 import { adminEnglish } from './i18n-admin';
+import { shareEnglish } from './i18n-share';
 
 export const english: Record<string, string> = {
 "Ver contraseña": "Show password",
@@ -22,7 +23,7 @@ export const english: Record<string, string> = {
 "No pudimos conectar. Revisa tu internet e inténtalo de nuevo.": "We could not connect. Check your internet and try again.",
 "No pudimos conectar. Inténtalo de nuevo.": "We could not connect. Please try again.",
 "Tu acceso no está activo. Habla con el administrador de tu iglesia.": "Your access is not active. Talk to your church administrator.",
-"Bienvenido a Entre Hermanos": "Welcome to Entre Hermanos",
+"Bienvenido a Entre Hermanos": "Welcome to Fellowship",
 "Aquí encuentras los oficios y talentos de tu iglesia. Para entrar, escribe el código que te dieron.": "Here you will find the trades and talents of your church. To enter, type the code you were given.",
 "Soy administrador": "I am an administrator",
 "¿No tienes código? Pídeselo a tu pastor o a quien te invitó.": "No code? Ask your pastor or the person who invited you.",
@@ -238,7 +239,7 @@ export const english: Record<string, string> = {
   "Elige el perfil que quieres editar. Este acceso es una demostración, sin contraseña.": "Choose the profile to edit. This is demo access, without a password.",
   "Añadir otro perfil": "Add another profile",
   "Información del servicio": "Service information",
-  "Cómo usar Entre Hermanos": "How to use Entre Hermanos",
+  "Cómo usar Entre Hermanos": "How to use Fellowship",
   "Para buscar ayuda": "To find help",
   "Escribe el servicio que necesitas o elige un oficio.": "Enter the service you need or choose a profession.",
   "Elige tu ciudad o deja Todas las zonas.": "Choose your city or leave All areas selected.",
@@ -265,13 +266,13 @@ export const english: Record<string, string> = {
   'Tu contacto aparece en el directorio solo si publicas un servicio.': 'Your contact details appear in the directory only if you publish a service.',
   'Llamar': 'Call', 'Este miembro no ha agregado un contacto. Puedes guardar su servicio para consultarlo más adelante.': 'This member has not added contact details. Save their service to check back later.',
   'Perfil ficticio. Los botones usan el número de prueba +1 646 000 0000; no es el contacto real de esta persona.': 'Demo profile. The buttons use the test number +1 646 000 0000, not this person’s real contact details.',
-  'Hola {name}, vi tu servicio en Entre Hermanos y quisiera más información.': 'Hi {name}, I saw your service on Entre Hermanos and would like more information.',
+  'Hola {name}, vi tu servicio en Entre Hermanos y quisiera más información.': 'Hi {name}, I saw your service on Fellowship and would like more information.',
   'Tu talento suma. Tú decides qué compartir con la comunidad.': 'Your talent matters. You choose what to share with the community.', 'Revisa los campos señalados antes de guardar.': 'Check the highlighted fields before saving.',
   'Quiero ofrecer mis servicios': 'I want to offer my services', 'Puedes buscar y guardar servicios sin publicar un perfil.': 'You can search and save services without publishing a profile.',
   'Oficio o especialidad': 'Profession or specialty', '+ Agregar mi oficio': '+ Add my profession', 'Disponibilidad': 'Availability', 'Consultar disponibilidad': 'Ask about availability', 'Disponible esta semana': 'Available this week', 'Con cita previa': 'By appointment', 'Fines de semana': 'Weekends',
   '¿Cuál es tu oficio?': 'What is your profession?', 'Por ejemplo, Jardinería o Diseño gráfico': 'For example, Gardening or Graphic design', 'Tu oficio aparecerá como una categoría en el directorio.': 'Your profession will appear as a category in the directory.',
   'Título de tu servicio': 'Service title', 'Por ejemplo, Arreglos de ropa a tu medida': 'For example, Clothing alterations just for you', '¿Cómo puedes ayudar?': 'How can you help?',
-  'Cuéntanos qué trabajos realizas, tu experiencia y qué pueden esperar de tu servicio.': 'Tell us about your work, experience, and what people can expect from your service.', 'Zona donde trabajas': 'Area you serve', 'Escribe otra zona…': 'Type another area…', 'Agregar': 'Add', 'Entre Hermanos no está disponible por ahora.': 'Entre Hermanos is not available right now.', 'Inténtalo de nuevo más tarde.': 'Please try again later.', 'Ver foto': 'View photo', 'Tu foto (opcional)': 'Your photo (optional)', 'Toca para subir tu foto': 'Tap to upload your photo', 'o arrástrala aquí': 'or drag it here', 'Idiomas que hablas': 'Languages you speak', 'Marca los dos si hablas español e inglés.': 'Select both if you speak Spanish and English.', 'Idioma que necesitas': 'Language you need', 'Cualquier idioma': 'Any language', 'Habla': 'Speaks', 'Elige al menos un idioma.': 'Choose at least one language.', 'Fotos de tu trabajo (opcional)': 'Photos of your work (optional)', 'Arrastra tus fotos aquí': 'Drag your photos here', 'o toca para elegirlas': 'or tap to choose them', 'Quitar foto': 'Remove photo', 'Portada': 'Cover', 'Los cambios se guardaron.': 'Changes saved.', 'El servicio se eliminó del directorio.': 'The service was removed from the directory.', 'Elige al menos una zona donde trabajas.': 'Choose at least one area where you work.', 'Quitar': 'Remove', 'Puedes elegir varias zonas. NYC, New Jersey, Yonkers, Vermont y zonas cercanas.': 'You can choose several areas. NYC, New Jersey, Yonkers, Vermont and nearby areas.', 'Ciudad o zona': 'City or area',
+  'Cuéntanos qué trabajos realizas, tu experiencia y qué pueden esperar de tu servicio.': 'Tell us about your work, experience, and what people can expect from your service.', 'Zona donde trabajas': 'Area you serve', 'Escribe otra zona…': 'Type another area…', 'Agregar': 'Add', 'Fellowship no está disponible por ahora.': 'Fellowship is not available right now.', 'Inténtalo de nuevo más tarde.': 'Please try again later.', 'Ver foto': 'View photo', 'Tu foto (opcional)': 'Your photo (optional)', 'Toca para subir tu foto': 'Tap to upload your photo', 'o arrástrala aquí': 'or drag it here', 'Idiomas que hablas': 'Languages you speak', 'Marca los dos si hablas español e inglés.': 'Select both if you speak Spanish and English.', 'Idioma que necesitas': 'Language you need', 'Cualquier idioma': 'Any language', 'Habla': 'Speaks', 'Elige al menos un idioma.': 'Choose at least one language.', 'Fotos de tu trabajo (opcional)': 'Photos of your work (optional)', 'Arrastra tus fotos aquí': 'Drag your photos here', 'o toca para elegirlas': 'or tap to choose them', 'Quitar foto': 'Remove photo', 'Portada': 'Cover', 'Los cambios se guardaron.': 'Changes saved.', 'El servicio se eliminó del directorio.': 'The service was removed from the directory.', 'Elige al menos una zona donde trabajas.': 'Choose at least one area where you work.', 'Quitar': 'Remove', 'Puedes elegir varias zonas. NYC, New Jersey, Yonkers, Vermont y zonas cercanas.': 'You can choose several areas. NYC, New Jersey, Yonkers, Vermont and nearby areas.', 'Ciudad o zona': 'City or area',
   'Al publicar, compartes tu servicio y tu contacto con el directorio. Puedes retirarlo cuando quieras.': 'Publishing shares your service and contact details in the directory. You can unpublish at any time.',
   'Al guardar, tu servicio se retirará del directorio. Su información seguirá en tu perfil para volver a publicarlo cuando quieras.': 'Saving will remove your service from the directory. Its details stay in your profile so you can publish it again later.',
   'Cancelar': 'Cancel', 'Guardar y publicar': 'Save and publish', 'Guardar perfil': 'Save profile',
@@ -304,7 +305,7 @@ export const english: Record<string, string> = {
   'Diagnóstico, mantenimiento básico y orientación para cuidar tu vehículo.': 'Diagnostics, basic maintenance, and advice for caring for your vehicle.',
 };
 export function translate(locale: Locale, text: string, values?: Record<string, string | number>): string {
-  let result = locale === 'en' ? english[text] || adminEnglish[text] || text : text;
+  let result = locale === 'en' ? english[text] || adminEnglish[text] || shareEnglish[text] || text : text;
   for (const [key, value] of Object.entries(values || {})) result = result.replaceAll(`{${key}}`, String(value));
   return result;
 }

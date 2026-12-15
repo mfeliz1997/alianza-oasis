@@ -1,6 +1,8 @@
 'use client';
+import { Fold } from '@/components/entre-hermanos/fold';
 
 import { formatPhone } from '@/lib/entre-hermanos/directory';
+import { useConfirm } from '@/components/entre-hermanos/confirm';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { siteContent } from '@/lib/site-content';
 import { ShareButton } from '@/components/events/ShareButton';
@@ -222,14 +224,15 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `${post.slug}.csv`; a.click(); URL.revokeObjectURL(a.href);
   };
   const finished = (p: Post) => isPast(p.starts_at) && isPast(p.starts_at_en || p.starts_at);
+  const confirm = useConfirm();
   const remove = async (post: Post) => {
-    if (!supabase || !window.confirm(t('¿Borrar "{title}"? No se puede deshacer.', { title: post.title }))) return;
+    if (!supabase || !await confirm.ask({ title: t('Borrar publicación'), message: t('¿Borrar "{title}"? No se puede deshacer.', { title: post.title }), confirm: t('Borrar'), danger: true })) return;
     setBusy(true); setError('');
     const { error: err } = await supabase.rpc('eh_delete_post', { p_id: post.id });
     setBusy(false);
     if (err) setError(err.message); else await load();
   };
-  return <section className="admin-card"><h2>{t('Eventos y anuncios')}</h2>
+  return <>{confirm.node}<Fold title={t('Eventos y anuncios')}>
     <p>{t('Lo que publiques aquí aparece en la página principal según quién quieras que lo vea. Lo que tiene fecha desaparece solo cuando llega su hora.')}</p>
     {canEdit && <button className="button primary" onClick={() => setEditing('new')}>{t('Nueva publicación')}</button>}
     {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="notice" role="status">{t(message)}</p>}
@@ -252,5 +255,5 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
       <div className="people-list">{rsvps.filter(r => r.post_id === viewing.id).map(r => <div className="person-row" key={r.phone}><div className="person-info"><strong>{r.name}</strong><span>{formatPhone(r.phone)} · {r.guests} {r.guests === 1 ? t('persona') : t('personas')}</span></div><span className="tag">{whenShort(r.created_at, locale)}</span></div>)}
         {count(viewing.id) === 0 && <p>{t('Todavía nadie se ha registrado.')}</p>}</div>
       <div className="modal-actions">{count(viewing.id) > 0 && <button type="button" className="button primary" onClick={() => download(viewing)}>{t('Descargar Excel (CSV)')}</button>}<button className="button secondary" onClick={() => setViewing(null)}>{t('Cerrar')}</button></div></Modal>}
-  </section>;
+  </Fold></>;
 }

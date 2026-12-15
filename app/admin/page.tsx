@@ -2,7 +2,9 @@
 
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Eye, EyeOff, History, KeyRound, Mail, Users } from 'lucide-react';
+import { CalendarDays, Eye, EyeOff, History, KeyRound, Mail, UserPlus, Users } from 'lucide-react';
+import { useConfirm } from '@/components/entre-hermanos/confirm';
+import { AvatarButton } from '@/components/entre-hermanos/avatar-button';
 import { ChurchPeople, MissingAccounts } from '@/components/entre-hermanos/church-people';
 import { MembershipAccess } from '@/components/entre-hermanos/membership-access';
 import { PhotoDropzone } from '@/components/entre-hermanos/photo-dropzone';
@@ -10,12 +12,14 @@ import { ZonePicker } from '@/components/entre-hermanos/zone-picker';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { InstallApp } from '@/components/entre-hermanos/install-app';
+import { translate } from '@/lib/entre-hermanos/i18n';
+import { Fold } from '@/components/entre-hermanos/fold';
 import { PostsAdmin } from '@/components/entre-hermanos/posts-admin';
 import { AuditAdmin } from '@/components/entre-hermanos/audit-admin';
 import { MessagesAdmin } from '@/components/entre-hermanos/messages-admin';
 import { useRemoteDirectory } from '@/lib/entre-hermanos/use-remote-directory';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
-import { categories, initials, normalizePhone, phoneDigits, formatPhone } from '@/lib/entre-hermanos/directory';
+import { categories, normalize, normalizePhone, phoneDigits, formatPhone } from '@/lib/entre-hermanos/directory';
 
 type Person = { user_id: string; name: string; phone: string | null; photo_url: string | null; email: string | null; role: string; status: string; requested_at: string };
 type Service = { user_id: string; photos?: string[]; languages?: ('es' | 'en')[]; category: string; title: string; description: string; zone: string; published: boolean; availability: string; phone_is_whatsapp: boolean };
@@ -23,7 +27,7 @@ type Invite = { id: string; label: string | null; phone: string | null; uses: nu
 
 const roleNames: Record<string, string> = { admin: 'Administrador', editor: 'Editor', viewer: 'Solo ver', member: 'Miembro' };
 const statusNames: Record<string, string> = { approved: 'Activo', pending: 'Pendiente', rejected: 'Rechazado', suspended: 'Desactivado' };
-const inviteLink = (code: string) => { const url = new URL('/entre-hermanos', window.location.origin); url.searchParams.set('invite', code); return url.toString(); };
+const inviteLink = (code: string, en = false) => { const url = new URL(en ? '/fellowship' : '/entre-hermanos', window.location.origin); url.searchParams.set('invite', code); return url.toString(); };
 const inviteText = (name: string) => `${name ? 'Hola {name}.' : 'Hola.'} Te invito a Entre Hermanos, los servicios de nuestra iglesia. Toca este enlace y entras directo: {link}\nTu código es: {code}`;
 const validPhone = (v: string) => !v.trim() || /^\+[1-9]\d{7,14}$/.test(normalizePhone(v));
 
@@ -37,8 +41,8 @@ async function shrink(file: File): Promise<Blob> {
   return await new Promise((ok, fail) => canvas.toBlob(b => b ? ok(b) : fail(new Error('Foto no válida.')), 'image/jpeg', 0.85));
 }
 
-function Avatar({ person, size = 56 }: { person: { name: string; photo_url: string | null }; size?: number }) {
-  return <span className="avatar" style={{ width: size, height: size }} aria-hidden="true">{person.photo_url ? <img src={person.photo_url} alt="" /> : initials(person.name)}</span>;
+function Avatar({ person, size = 56, detail }: { person: { name: string; photo_url: string | null }; size?: number; detail?: string }) {
+  return <AvatarButton name={person.name} src={person.photo_url} size={size} detail={detail} />;
 }
 
 function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { person: Person; service?: Service; canEdit: boolean; isAdmin: boolean; close: () => void; saved: () => Promise<void> }) {
@@ -57,6 +61,11 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const cropper = usePhotoCropper();
+  // Si hay cambios sin guardar, se pregunta antes de cerrar.
+  const snapshot = JSON.stringify([name, phone, photo, hasService, category, title, description, zone, photos, languages, published]);
+  const [initial] = useState(snapshot);
+  const confirm = useConfirm();
+  const leave = async () => { if (canEdit && snapshot !== initial && !await confirm.ask({ title: t('Cambios sin guardar'), message: t('Tienes cambios sin guardar. ¿Salir sin guardar?'), confirm: t('Salir sin guardar'), cancel: t('Seguir editando'), danger: true })) return; close(); };
   const upload = async (original?: File) => {
     if (!original || !supabase) return;
     const file = await cropper.ask(original, true);
@@ -71,7 +80,7 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
     finally { setBusy(false); }
   };
   const removeService = async () => {
-    if (!supabase || !window.confirm(t('¿Eliminar el servicio de {name}? La persona sigue con acceso.', { name: person.name }))) return;
+    if (!supabase || !await confirm.ask({ title: t('Eliminar servicio'), message: t('¿Eliminar el servicio de {name}? La persona sigue con acceso.', { name: person.name }), confirm: t('Eliminar servicio'), danger: true })) return;
     setBusy(true); setError('');
     const { error: err } = await supabase.rpc('eh_admin_delete_service', { p_church: churchId, p_user: person.user_id });
     setBusy(false);
@@ -79,7 +88,7 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
     await saved(); close();
   };
   const removePerson = async () => {
-    if (!supabase || !window.confirm(t('¿Eliminar a {name} por completo? Se borran su acceso, su perfil y su servicio. No se puede deshacer.', { name: person.name }))) return;
+    if (!supabase || !await confirm.ask({ title: t('Eliminar persona'), message: t('¿Eliminar a {name} por completo? Se borran su acceso, su perfil y su servicio. No se puede deshacer.', { name: person.name }), confirm: t('Eliminar persona'), danger: true })) return;
     setBusy(true); setError('');
     const { error: err } = await supabase.rpc('eh_admin_delete_member', { p_church: churchId, p_user: person.user_id });
     setBusy(false);
@@ -97,11 +106,11 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
     if (err) { setError(err.message || t('No se pudo guardar.')); return; }
     await saved(); close();
   };
-  return <Modal title={canEdit ? t('Editar persona') : t('Ver persona')} close={close}>
-    {cropper.node}
+  return <Modal title={canEdit ? t('Editar persona') : t('Ver persona')} close={() => void leave()}>
+    {cropper.node}{confirm.node}
     <form onSubmit={save}>
       {error && <p className="form-error" role="alert">{t(error)}</p>}
-      <div className="photo-row"><Avatar person={{ name, photo_url: photo || null }} size={96} />
+      <div className="photo-row"><Avatar person={{ name, photo_url: photo || null }} size={96} detail={[formatPhone(phone), person.email].filter(Boolean).join(' · ') || undefined} />
         {canEdit && <div><label className="button secondary">{t('Cambiar foto')}<input type="file" accept="image/*" hidden onChange={e => void upload(e.target.files?.[0])} /></label>{photo && <button type="button" className="text-button" onClick={() => setPhoto('')}>{t('Quitar foto')}</button>}</div>}</div>
       <label className="field">{t('Nombre')}<input required maxLength={80} disabled={!canEdit} value={name} onChange={e => setName(e.target.value)} /></label>
       <label className="field">{t('Teléfono')}<input type="tel" inputMode="tel" maxLength={30} disabled={!canEdit} value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="914-555-0123" /></label>
@@ -120,7 +129,7 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
         {service && <button type="button" className="button danger" disabled={busy} onClick={() => void removeService()}>{t('Eliminar servicio')}</button>}
         {isAdmin && person.role !== 'admin' && <button type="button" className="button danger" disabled={busy} onClick={() => void removePerson()}>{t('Eliminar persona')}</button>}
       </div>}
-      <div className="modal-actions"><button type="button" className="button secondary" onClick={close}>{canEdit ? t('Cancelar') : t('Cerrar')}</button>{canEdit && <button className="button primary" disabled={busy}>{busy ? t('Guardando…') : t('Guardar')}</button>}</div>
+      <div className="modal-actions sticky"><button type="button" className="button secondary" onClick={() => void leave()}>{canEdit ? t('Cancelar') : t('Cerrar')}</button>{canEdit && <button className="button primary" disabled={busy}>{busy ? t('Guardando…') : t('Guardar')}</button>}</div>
     </form>
   </Modal>;
 }
@@ -135,6 +144,14 @@ const tabs: { id: Tab; label: string; icon: typeof Users; show: 'all' | 'edit' |
   { id: 'audit', label: 'Auditoría', icon: History, show: 'admin' },
 ];
 
+const tabHints: Record<Tab, string> = {
+  church: 'La lista de todas las personas de la iglesia, con sus datos.',
+  people: 'Quién puede entrar a la app y con qué código.',
+  posts: 'Avisos y eventos que ven los hermanos.',
+  messages: 'Mensajes que la gente envía desde la página.',
+  audit: 'Quién cambió qué, y cuándo.',
+};
+
 export default function AdminPage() {
   const { t, locale } = useLanguage();
   const remote = useRemoteDirectory();
@@ -148,9 +165,19 @@ export default function AdminPage() {
   // Cuentas que ya tienen ficha en Hermanos (null = no se sabe, no se avisa).
   const [linked, setLinked] = useState<string[] | null>(null);
   const [query, setQuery] = useState('');
+  const [fStatus, setFStatus] = useState('');
+  const [fRole, setFRole] = useState('');
+  const [fExtra, setFExtra] = useState<'' | 'nophoto' | 'noservice' | 'nophone'>('');
+  const [sort, setSort] = useState<'name' | 'recent' | 'status'>('name');
+  const [limit, setLimit] = useState(25);
+  const [selected, setSelected] = useState<string[]>([]);
+  const confirm = useConfirm();
+  const [adding, setAdding] = useState<'' | 'person' | 'team'>('');
+  const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState<Person | null>(null);
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
+  const [inviteLang, setInviteLang] = useState<'es' | 'en'>(locale === 'en' ? 'en' : 'es');
   const [created, setCreated] = useState<{ code: string; name: string; phone: string } | null>(null);
   const [staff, setStaff] = useState({ name: '', email: '', password: '', role: 'editor' });
   const [showPass, setShowPass] = useState(false);
@@ -177,10 +204,23 @@ export default function AdminPage() {
     setPeople(p.data || []); setServices(s.data || []); setInvites(i.data || []);
     setLinked(l.error ? null : l.data.flatMap(x => x.user_id ? [x.user_id as string] : []));
     setRecords((l.data || []).filter(x => x.status !== 'visitor'));
+    setLoaded(true);
   }, []);
   const run = async (action: () => Promise<void>) => { setBusy(true); setError(''); setMessage(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : t('No se pudo completar la acción.')); } finally { setBusy(false); } };
   useEffect(() => { if (allowed) void run(load); }, [allowed, load]);
-  const shown = useMemo(() => { const q = query.trim().toLowerCase(); return people.filter(p => !q || `${p.name} ${p.phone || ''} ${formatPhone(p.phone)} ${p.email || ''}`.toLowerCase().includes(q)); }, [people, query]);
+  const hasService = useCallback((id: string) => !!services.find(x => x.user_id === id)?.title, [services]);
+  const filtered = useMemo(() => {
+    const q = normalize(query.trim());
+    const rank: Record<string, number> = { pending: 0, approved: 1, suspended: 2, rejected: 3 };
+    const list = people.filter(p => (!q || normalize(`${p.name} ${p.phone || ''} ${formatPhone(p.phone)} ${p.email || ''}`).includes(q))
+      && (!fStatus || p.status === fStatus) && (!fRole || p.role === fRole)
+      && (fExtra !== 'nophoto' || !p.photo_url) && (fExtra !== 'noservice' || !hasService(p.user_id)) && (fExtra !== 'nophone' || !p.phone));
+    return [...list].sort((a, b) => sort === 'recent' ? b.requested_at.localeCompare(a.requested_at) : sort === 'status' ? (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name));
+  }, [people, query, fStatus, fRole, fExtra, sort, hasService]);
+  const shown = filtered.slice(0, limit);
+  useEffect(() => { setLimit(25); }, [query, fStatus, fRole, fExtra, sort]);
+  const filtersOn = !!(query || fStatus || fRole || fExtra);
+  const counts = { active: people.filter(p => p.status === 'approved').length, pending: people.filter(p => p.status === 'pending').length, suspended: people.filter(p => p.status === 'suspended').length };
   const missing = canEdit && linked ? people.filter(p => p.status === 'approved' && !linked.includes(p.user_id)) : [];
   const activeInvites = invites.filter(i => !i.revoked_at && i.uses < i.max_uses && new Date(i.expires_at).getTime() > Date.now());
   // Quien ya entra con correo no sale: a esa persona se le cambia el rol en la lista.
@@ -192,6 +232,15 @@ export default function AdminPage() {
   };
   const rpc = (fn: string, args: Record<string, unknown>, fail: string) => run(async () => { const { error: err } = await supabase!.rpc(fn, args); if (err) throw new Error(err.message || fail); await load(); await remote.reload(); });
 
+  const bulk = async (status: 'approved' | 'suspended') => {
+    const ids = selected.filter(id => id !== remote.user?.id && people.find(p => p.user_id === id)?.role !== 'admin');
+    if (!ids.length) return;
+    if (!await confirm.ask(status === 'approved' ? { title: t('Activar personas'), message: t('¿Activar a {n} personas?', { n: ids.length }), confirm: t('Activar') } : { title: t('Desactivar personas'), message: t('¿Desactivar a {n} personas? No podrán entrar hasta que las actives.', { n: ids.length }), confirm: t('Desactivar'), danger: true })) return;
+    void run(async () => {
+      for (const id of ids) { const { error: err } = await supabase!.rpc('eh_review_membership', { p_church: churchId, p_user: id, p_status: status }); if (err) throw new Error(err.message || t('No se pudo completar la acción.')); }
+      setSelected([]); await load(); await remote.reload(); setMessage(t('Listo: {n} personas actualizadas.', { n: ids.length }));
+    });
+  };
   const top = null;
 
   if (!supabase) return <>{top}<main className="directory-main"><p className="form-error">{t('Falta conectar Supabase (.env.local).')}</p></main></>;
@@ -203,10 +252,12 @@ export default function AdminPage() {
     <main className="directory-main admin-main">
       <nav className="admin-nav" aria-label={t('Secciones del panel')}>{tabs.filter(x => x.show === 'all' || (x.show === 'edit' ? canEdit : isAdmin)).map(({ id, label, icon: Icon }) =>
         <button type="button" key={id} aria-current={tab === id ? 'page' : undefined} onClick={e => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }}><Icon size={18} aria-hidden />{t(label)}{id === 'church' && missing.length > 0 && <em className="nav-count" aria-label={t('{n} sin ficha', { n: missing.length })}>{missing.length}</em>}</button>)}</nav>
-      <section className="intro"><h1>{t('Administración')}</h1>
+      <Fold className="intro-fold" title={<><span className="fold-eyebrow">{t('Entre Hermanos')} · Alianza Oasis</span>{t('Administración')}</>}>
         <p>{t('Tu rol:')}{' '}<strong>{t(roleNames[myRole])}</strong>. {isAdmin ? t('Puedes hacerlo todo.') : canEdit ? t('Puedes publicar eventos y anuncios, editar miembros y accesos.') : t('Solo puedes ver la información.')}</p>
-        <div className="admin-actions"><a className="button secondary" href="/entre-hermanos">{t('Ver el directorio')}</a><InstallApp /><button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button></div>
-      </section>
+        <div className="admin-actions"><a className="button secondary" href={locale === 'en' ? '/fellowship' : '/entre-hermanos'}>{t('Abrir {app}', { app: t('Entre Hermanos') })}</a><button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button></div>
+      </Fold>
+      <InstallApp banner />
+      <p className="tab-hint">{t(tabHints[tab])}</p>
       {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="notice" role="status">{t(message)}</p>}
 
       {(tab === 'church' || tab === 'people') && <MissingAccounts missing={missing} pick={a => { setPick(people.find(p => p.user_id === a.user_id) || null); setTab('church'); }} done={async () => { await load(); setMessage(t('Miembros actualizado.')); }} />}
@@ -215,8 +266,17 @@ export default function AdminPage() {
       {tab === 'audit' && isAdmin && <AuditAdmin />}
       {tab === 'posts' && <PostsAdmin canEdit={canEdit} />}
       {tab === 'people' && <>
+      <ul className="admin-stats" aria-label={t('Resumen')}>
+        <li><strong>{counts.active}</strong><span>{t('Activas')}</span></li>
+        <li><strong>{counts.pending}</strong><span>{t('Pendientes')}</span></li>
+        <li><strong>{counts.suspended}</strong><span>{t('Desactivadas')}</span></li>
+        <li><strong>{activeInvites.length}</strong><span>{t('Códigos sin usar')}</span></li>
+        <li><strong>{missing.length}</strong><span>{t('Sin ficha en Miembros')}</span></li>
+      </ul>
+      {canEdit && <div className="admin-actions add-bar"><button type="button" className="button primary" aria-expanded={adding === 'person'} onClick={() => setAdding(adding === 'person' ? '' : 'person')}><UserPlus size={20} aria-hidden />{t('Agregar una persona')}</button>
+        {isAdmin && <button type="button" className="button secondary" aria-expanded={adding === 'team'} onClick={() => setAdding(adding === 'team' ? '' : 'team')}><KeyRound size={20} aria-hidden />{t('Agregar al equipo')}</button>}</div>}
       <div className="admin-cols">
-      {canEdit && <section className="admin-card"><h2>{t('Agregar una persona a Entre Hermanos')}</h2>
+      {canEdit && adding === 'person' && <Fold open title={t('Agregar una persona a {app}', { app: t('Entre Hermanos') })}>
         <p>{t('Entre Hermanos es el directorio de oficios y servicios de la iglesia. Escribe su nombre y crea su código; lo escribe una sola vez y entra. Sirve una vez y vence en 14 días.')}</p>
         <form onSubmit={e => { e.preventDefault(); if (!validPhone(newPhone)) { setError(t('Revisa el teléfono.')); return; } void run(async () => {
           const phone = newPhone.trim() ? normalizePhone(newPhone) : null;
@@ -228,13 +288,13 @@ export default function AdminPage() {
           <label className="field">{t('Teléfono (opcional)')}<input type="tel" inputMode="tel" maxLength={30} value={newPhone} onChange={e => setNewPhone(formatPhone(e.target.value))} /></label>
           <button className="button primary" disabled={busy}>{t('Crear código')}</button>
         </form>
-        {created && <div className="invitation-result"><p>{t('Código para')} {created.name || t('la persona')}{t('. Envíalo ahora: no se vuelve a mostrar.')}</p><code>{created.code}</code>
-          <a className="button primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${phoneDigits(created.phone)}?text=${encodeURIComponent(t(inviteText(created.name), { name: created.name, link: inviteLink(created.code), code: created.code }))}`}>{t('Enviar por WhatsApp')}</a>
+        {created && <div className="invitation-result"><div className="seg" role="group" aria-label={t('Idioma del mensaje')}>{(['es', 'en'] as const).map(l => <button type="button" key={l} aria-pressed={inviteLang === l} onClick={() => setInviteLang(l)}>{l === 'es' ? 'Español · Entre Hermanos' : 'English · Fellowship'}</button>)}</div><p>{t('Código para')} {created.name || t('la persona')}{t('. Envíalo ahora: no se vuelve a mostrar.')}</p><code>{created.code}</code>
+          <a className="button primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${phoneDigits(created.phone)}?text=${encodeURIComponent(translate(inviteLang, inviteText(created.name), { name: created.name, link: inviteLink(created.code, inviteLang === 'en'), code: created.code }))}`}>{t('Enviar por WhatsApp')}</a>
           <button className="button secondary" onClick={() => void navigator.clipboard.writeText(created.code).then(() => setMessage(t('Código copiado.')))}>{t('Copiar código')}</button>
-          <button className="button secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(created.code)).then(() => setMessage(t('Enlace copiado.')))}>{t('Copiar enlace')}</button></div>}
-      </section>}
+          <button className="button secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(created.code, inviteLang === 'en')).then(() => setMessage(t('Enlace copiado.')))}>{t('Copiar enlace')}</button></div>}
+      </Fold>}
 
-      {isAdmin && <section className="admin-card"><h2>{t('Agregar al equipo')}</h2>
+      {isAdmin && adding === 'team' && <Fold open title={t('Agregar al equipo')}>
         <p>{t('Crea una cuenta con correo y contraseña para alguien que ayudará a administrar. Elige qué puede hacer.')}</p>
         <form onSubmit={e => { e.preventDefault(); void run(async () => {
           const { data, error: err } = await supabase!.functions.invoke('admin-create-user', { body: { church: churchId, person: fromRecord, ...staff } });
@@ -252,34 +312,47 @@ export default function AdminPage() {
             <option value="editor">{t('Editor — publica anuncios y edita miembros y accesos')}</option>
             </select></label>
           <button className="button primary" disabled={busy}>{t('Crear cuenta')}</button>
-        </form></section>}
+        </form></Fold>}
       </div>
 
-      <section className="admin-card"><h2>{t('Cuentas ({n})', { n: people.length })}</h2>
+      <Fold title={t('Cuentas ({n})', { n: people.length })}>
         <label className="field">{t('Buscar')}<input type="search" placeholder={t('Nombre, teléfono o correo')} value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <div className="filter-row">
+          <label className="field">{t('Estado')}<select value={fStatus} onChange={e => setFStatus(e.target.value)}><option value="">{t('Todos')}</option>{Object.entries(statusNames).map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></label>
+          <label className="field">{t('Rol')}<select value={fRole} onChange={e => setFRole(e.target.value)}><option value="">{t('Todos')}</option>{Object.entries(roleNames).map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></label>
+          <label className="field">{t('Falta')}<select value={fExtra} onChange={e => setFExtra(e.target.value as typeof fExtra)}><option value="">{t('Nada en especial')}</option><option value="nophoto">{t('Sin foto')}</option><option value="nophone">{t('Sin teléfono')}</option><option value="noservice">{t('Sin servicio')}</option></select></label>
+          <label className="field">{t('Ordenar')}<select value={sort} onChange={e => setSort(e.target.value as typeof sort)}><option value="name">{t('Nombre')}</option><option value="recent">{t('Más recientes')}</option><option value="status">{t('Estado')}</option></select></label>
+        </div>
+        <p className="list-meta" role="status">{t('Mostrando {a} de {b}', { a: shown.length, b: people.length })}{filtersOn && <button type="button" className="text-button" onClick={() => { setQuery(''); setFStatus(''); setFRole(''); setFExtra(''); }}>{t('Quitar filtros')}</button>}</p>
+        {canEdit && <div className="bulk-bar"><label className="check-label"><input type="checkbox" checked={filtered.length > 0 && filtered.every(p => selected.includes(p.user_id))} onChange={e => setSelected(e.target.checked ? filtered.map(p => p.user_id) : [])} />{t('Elegir todas ({n})', { n: filtered.length })}</label>
+          {selected.length > 0 && <><span>{t('{n} elegidas', { n: selected.length })}</span><button type="button" className="button secondary" disabled={busy} onClick={() => void bulk('approved')}>{t('Activar')}</button><button type="button" className="button secondary" disabled={busy} onClick={() => void bulk('suspended')}>{t('Desactivar')}</button></>}</div>}
+        {!loaded && <div className="skeleton-list" aria-hidden="true"><i /><i /><i /></div>}
         <div className="people-list">{shown.map(p => {
           const mine = p.user_id === remote.user?.id;
           return <article className="person-row" key={p.user_id}>
-            <Avatar person={p} />
+            {canEdit && <input type="checkbox" className="row-check" aria-label={t('Elegir a {name}', { name: p.name })} checked={selected.includes(p.user_id)} onChange={e => setSelected(e.target.checked ? [...selected, p.user_id] : selected.filter(x => x !== p.user_id))} />}
+            <Avatar person={p} detail={[formatPhone(p.phone), p.email].filter(Boolean).join(' · ') || undefined} />
             <div className="person-info"><strong>{p.name}{mine && ` ${t('(tú)')}`}</strong><span>{formatPhone(p.phone) || t('Sin teléfono')}{p.email ? ` · ${p.email}` : ''}</span>
               {services.find(s => s.user_id === p.user_id)?.title && <span>{t(services.find(s => s.user_id === p.user_id)!.category)}: {services.find(s => s.user_id === p.user_id)!.title}</span>}</div>
             <div className="person-tags"><span className={`tag ${p.status}`}>{t(statusNames[p.status] || p.status)}</span>
               {isAdmin && !mine ? <select aria-label={t('Rol de {name}', { name: p.name })} value={p.role} disabled={busy} onChange={e => void rpc('eh_set_role', { p_church: churchId, p_user: p.user_id, p_role: e.target.value }, t('No se pudo cambiar el rol.'))}>{Object.entries(roleNames).filter(([v]) => v !== 'admin').map(([v, l]) => <option key={v} value={v} disabled={v !== 'member' && v !== p.role && !p.email}>{t(l)}{v !== 'member' && !p.email ? ` ${t('(necesita cuenta con correo)')}` : ''}</option>)}</select> : <span className="tag">{t(roleNames[p.role] || p.role)}</span>}</div>
             <div className="person-actions"><button className="button secondary" onClick={() => setEditing(p)}>{canEdit ? t('Editar') : t('Ver')}</button>
               {canEdit && !mine && p.role !== 'admin' && (p.status === 'approved'
-                ? <button className="button secondary" disabled={busy} onClick={() => void rpc('eh_review_membership', { p_church: churchId, p_user: p.user_id, p_status: 'suspended' }, t('No se pudo desactivar.'))}>{t('Desactivar')}</button>
+                ? <button className="button secondary" disabled={busy} onClick={async () => { if (await confirm.ask({ title: t('Desactivar'), message: t('¿Desactivar a {name}? No podrá entrar hasta que la actives.', { name: p.name }), confirm: t('Desactivar'), danger: true })) void rpc('eh_review_membership', { p_church: churchId, p_user: p.user_id, p_status: 'suspended' }, t('No se pudo desactivar.')); }}>{t('Desactivar')}</button>
                 : <button className="button primary" disabled={busy} onClick={() => void rpc('eh_review_membership', { p_church: churchId, p_user: p.user_id, p_status: 'approved' }, t('No se pudo activar.'))}>{t('Activar')}</button>)}</div>
           </article>; })}
-          {shown.length === 0 && <p>{t('No hay personas con esa búsqueda.')}</p>}</div>
-      </section>
+          {loaded && shown.length === 0 && <p>{t('No hay personas con esa búsqueda.')}</p>}</div>
+        {filtered.length > shown.length && <button type="button" className="button secondary show-more" onClick={() => setLimit(limit + 25)}>{t('Ver más ({n})', { n: filtered.length - shown.length })}</button>}
+      </Fold>
 
-      <section className="admin-card"><h2>{t('Códigos sin usar ({n})', { n: activeInvites.length })}</h2>
+      <Fold title={t('Códigos sin usar ({n})', { n: activeInvites.length })}>
         {activeInvites.length === 0 && <p>{t('No hay códigos pendientes.')}</p>}
         {activeInvites.map(i => <div className="person-row" key={i.id}><div className="person-info"><strong>{i.label || t('Sin nombre')}</strong><span>{t('Vence el')}{' '}{new Date(i.expires_at).toLocaleDateString(locale)}{i.phone ? ` · ${formatPhone(i.phone)}` : ''}</span></div>
-          {canEdit && <button className="button secondary" disabled={busy} onClick={() => void rpc('eh_revoke_invitation', { p_id: i.id }, t('No se pudo anular.'))}>{t('Anular código')}</button>}</div>)}
-      </section>
+          {canEdit && <button className="button secondary" disabled={busy} onClick={async () => { if (await confirm.ask({ title: t('Anular código'), message: t('¿Anular el código de {name}?', { name: i.label || t('Sin nombre') }), confirm: t('Anular código'), danger: true })) void rpc('eh_revoke_invitation', { p_id: i.id }, t('No se pudo anular.')); }}>{t('Anular código')}</button>}</div>)}
+      </Fold>
       </>}
     </main>
+    {confirm.node}
     {editing && <EditPerson person={editing} service={services.find(s => s.user_id === editing.user_id)} isAdmin={isAdmin} canEdit={canEdit && (isAdmin || !['admin', 'editor'].includes(editing.role))} close={() => setEditing(null)} saved={async () => { await load(); await remote.reload(); setMessage(t('Cambios guardados.')); }} />}
   </>;
 }

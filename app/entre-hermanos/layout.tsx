@@ -6,7 +6,7 @@ import { LanguageProvider } from '@/components/entre-hermanos/language-provider'
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getServerLocale();
   return {
-    title: 'Entre Hermanos',
+    title: locale === 'en' ? 'Fellowship' : 'Entre Hermanos',
     description: locale === 'en' ? 'Services and talents of the Alianza Oasis community.' : 'Servicios y talentos de la comunidad de Alianza Oasis.',
     robots: { index: false, follow: false },
   };

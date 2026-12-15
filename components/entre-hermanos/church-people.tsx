@@ -7,8 +7,10 @@ import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
+import { useConfirm } from '@/components/entre-hermanos/confirm';
+import { AvatarButton } from '@/components/entre-hermanos/avatar-button';
 import { VisitorParking } from '@/components/entre-hermanos/visitor-parking';
-import { initials, normalize, normalizePhone, phoneDigits, formatPhone } from '@/lib/entre-hermanos/directory';
+import { normalize, normalizePhone, phoneDigits, formatPhone } from '@/lib/entre-hermanos/directory';
 import { parseCsv, templateCsv, toPeople, type ImportResult } from '@/lib/entre-hermanos/import-people';
 
 export type ChurchPerson = {
@@ -74,8 +76,9 @@ function PersonForm({ person, account, startAs = 'member', photoUrl, known, fami
     await saved(t('Información guardada.')); close();
   };
 
+  const confirm = useConfirm();
   const remove = async () => {
-    if (!supabase || !person || !window.confirm(t('¿Eliminar la información de {name}? No se puede deshacer.', { name: person.name }))) return;
+    if (!supabase || !person || !await confirm.ask({ title: t('Eliminar'), message: t('¿Eliminar la información de {name}? No se puede deshacer.', { name: person.name }), confirm: t('Eliminar'), danger: true })) return;
     setBusy(true); setError('');
     const { error: err } = await supabase.rpc('eh_delete_person', { p_id: person.id });
     setBusy(false);
@@ -85,11 +88,11 @@ function PersonForm({ person, account, startAs = 'member', photoUrl, known, fami
   };
 
   return <Modal title={person?.name || account?.name || t('Nuevo miembro')} close={close} wide>
-    {cropper.node}
+    {cropper.node}{confirm.node}
     <form onSubmit={save} className="post-form">
       {error && <p className="form-error" role="alert">{t(error)}</p>}
       <div className="photo-row">
-        <span className="avatar" style={{ width: 96, height: 96 }} aria-hidden="true">{preview ? <img src={preview} alt="" /> : initials(form.name)}</span>
+        <AvatarButton name={form.name || t('Nuevo miembro')} src={preview} size={96} detail={formatPhone(form.phone) || undefined} />
         <div><label className="button secondary">{preview ? t('Cambiar foto') : t('Poner foto')}<input type="file" accept="image/*" hidden onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
           {preview && <button type="button" className="text-button" onClick={() => { setPhotoPath(''); setPreview(''); }}>{t('Quitar foto')}</button>}</div>
       </div>
@@ -233,6 +236,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
   const [view, setView] = useState<'all' | Status | 'birthday'>('all');
   const [section, setSection] = useState<'list' | 'parking'>('list');
   const [loading, setLoading] = useState(true);
+  const [pageSize, setPageSize] = useState(50);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
@@ -265,8 +269,10 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
   const account = (id: string | null) => id ? accounts.find(a => a.user_id === id) : undefined;
   const photoOf = (p: ChurchPerson) => (p.photo_path && photos[p.photo_path]) || account(p.user_id)?.photo_url || undefined;
   const q = normalize(query);
+  useEffect(() => { setPageSize(50); }, [query, ministry, view]);
   const match = views.find(v => v[0] === view)![2];
-  const shown = people.filter(p => match(p) && (!ministry || p.ministries.includes(ministry)) && (!q || normalize(`${p.name} ${p.phone || ''} ${formatPhone(p.phone)} ${p.profession || ''} ${p.address || ''} ${p.family || ''} ${p.car_plate || ''} ${p.car_make || ''} ${p.car_model || ''} ${p.parking_spot || ''} ${p.ministries.join(' ')} ${p.languages.join(' ')}`).includes(q)));
+  const matched = people.filter(p => match(p) && (!ministry || p.ministries.includes(ministry)) && (!q || normalize(`${p.name} ${p.phone || ''} ${formatPhone(p.phone)} ${p.profession || ''} ${p.address || ''} ${p.family || ''} ${p.car_plate || ''} ${p.car_make || ''} ${p.car_model || ''} ${p.parking_spot || ''} ${p.ministries.join(' ')} ${p.languages.join(' ')}`).includes(q)));
+  const shown = matched.slice(0, pageSize);
   // Las cuentas sin ficha también se ven en la lista, marcadas.
   const pending = view === 'all' && !ministry && !loading && !error ? accounts.filter(a => a.status === 'approved' && !people.some(p => p.user_id === a.user_id) && (!q || normalize(`${a.name} ${a.phone || ''}`).includes(q))) : [];
   const birthdayText = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
@@ -294,8 +300,8 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
       <label className="field">{t('Ministerio')}<select value={ministry} onChange={e => setMinistry(e.target.value)}><option value="">{t('Todos')}</option>{known.map(m => <option key={m} value={m}>{t(m)}</option>)}</select></label>
     </div>
     <ul className="roster">{shown.map(p => <li key={p.id}>
+      <span className="roster-photo"><AvatarButton name={p.name} src={photoOf(p)} size={48} detail={[formatPhone(p.phone), p.family].filter(Boolean).join(' · ') || undefined} /></span>
       <button type="button" className="roster-main" onClick={() => setEditing({ person: p })}>
-        <span className="avatar" style={{ width: 48, height: 48 }} aria-hidden="true">{photoOf(p) ? <img src={photoOf(p)} alt="" /> : initials(p.name)}</span>
         <span className="roster-name"><strong>{p.name}</strong><small>{[p.family, p.profession, view === 'birthday' && p.birthday ? birthdayText(p.birthday) : formatPhone(p.phone)].filter(Boolean).join(' · ') || t('Sin datos')}</small></span>
         <span className="roster-tags">{p.status !== 'member' && <em className="tag pending">{t(statusLabels[p.status])}</em>}{p.parking_spot && <em className="tag account">P {p.parking_spot}</em>}{p.ministries.slice(0, 3).map(m => <em className="tag" key={m}>{t(m)}</em>)}{p.user_id && <em className="tag account">{t('Con cuenta')}</em>}</span>
       </button>
@@ -304,10 +310,10 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
         <a href={`https://wa.me/${phoneDigits(p.phone)}`} target="_blank" rel="noopener noreferrer" aria-label={t('WhatsApp a {name}', { name: p.name })}><MessageCircle size={18} aria-hidden /></a>
       </span>}
     </li>)}
-    {pending.map(a => <li key={a.user_id} className="pending-row"><button type="button" className="roster-main" onClick={() => openAccount(a)}>
-      <span className="avatar" style={{ width: 48, height: 48 }} aria-hidden="true">{a.photo_url ? <img src={a.photo_url} alt="" /> : initials(a.name)}</span>
+    {pending.map(a => <li key={a.user_id} className="pending-row"><span className="roster-photo"><AvatarButton name={a.name} src={a.photo_url} size={48} /></span><button type="button" className="roster-main" onClick={() => openAccount(a)}>
       <span className="roster-name"><strong>{a.name}</strong><small>{formatPhone(a.phone) || a.email || t('Sin teléfono')}</small></span>
       <span className="roster-tags"><em className="tag pending">{t('Sin ficha')}</em><em className="tag add">{t('+ Agregar')}</em></span></button></li>)}</ul>
+    {matched.length > shown.length && <button type="button" className="button secondary show-more" onClick={() => setPageSize(pageSize + 50)}>{t('Ver más ({n})', { n: matched.length - shown.length })}</button>}
     {!loading && !error && shown.length + pending.length === 0 && <p>{!people.length ? t('Todavía no hay nadie. Toca "Agregar" o importa tu Excel.') : q || ministry ? t('No hay personas con esa búsqueda.') : t('No hay nadie en esta lista.')}</p>}
     </>}
     {importing && <ImportPeople close={() => setImporting(false)} done={saved} />}

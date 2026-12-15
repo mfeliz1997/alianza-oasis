@@ -35,7 +35,7 @@ export function PhotoDropzone({ photos, onChange, folder, max = 6, label = 'Arra
         const cropped = await cropper.ask(file, max === 1);
         if (!cropped) continue;
         const path = `${churchId}/${owner}/${crypto.randomUUID()}.jpg`;
-        const { error: up } = await client.storage.from(BUCKET).upload(path, await shrinkImage(cropped, 1400), { contentType: 'image/jpeg' });
+        const { error: up } = await client.storage.from(BUCKET).upload(path, await shrinkImage(cropped, 1400), { contentType: 'image/jpeg', cacheControl: '31536000' });
         if (up) throw new Error('No se pudo subir una foto.');
         added.push(client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
       } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir la foto.'); }
