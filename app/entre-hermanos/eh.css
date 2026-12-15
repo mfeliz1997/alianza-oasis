@@ -1304,3 +1304,25 @@ dialog.confirm { width: min(440px, calc(100% - clamp(20px, 6vw, 40px))); border-
 .eh-app .detail-list dt { color: var(--muted, #5b6676); font-weight: 600; }
 .eh-app .detail-list dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 @media (max-width: 480px) { .eh-app .detail-list > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Aprobaciones de administradores */
+.eh-app .approval-list { display: grid; gap: 12px; }
+.eh-app .approval-row { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.eh-app .approval-info { display: grid; gap: 6px; }
+.eh-app .approval-info span { color: var(--muted); font-size: 15px; }
+.eh-app .approval-info progress { width: 100%; height: 10px; accent-color: var(--brand-navy, #123a63); }
+.eh-app .approvals-fold h2 span { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Ventanas para agregar: se ven al instante, con animación y, en el celular, suben desde abajo */
+.eh-app .modal[open] { animation: modal-in .22s ease-out; box-shadow: 0 24px 60px #0f1c2c66; border-top: 5px solid var(--brand-gold, #f2a900); }
+.eh-app .modal[open]::backdrop { animation: backdrop-in .22s ease-out; }
+.eh-app .modal-intro { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--brand-sky, #eaf2fb); color: var(--brand-navy, #123a63); font-size: 17px; line-height: 1.5; }
+.eh-app .modal form .button.primary { width: 100%; min-height: 54px; font-size: 18px; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 700px) {
+  .eh-app .modal[open] { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); animation: sheet-in .26s ease-out; }
+  .eh-app .modal-heading h2 { font-size: 21px; }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .eh-app .modal[open], .eh-app .modal[open]::backdrop { animation: none; } }

@@ -19,6 +19,7 @@ const labels: Record<string, string> = {
   admin_updated_member: 'editó a una persona', invitation_created: 'creó un código', invitation_revoked: 'anuló un código',
   code_redeemed: 'entró con un código', membership_approved: 'activó el acceso de', membership_suspended: 'desactivó el acceso de',
   membership_rejected: 'rechazó el acceso de', membership_requested: 'pidió acceso',
+  role_admin: 'hizo administrador a', approval_requested: 'pidió aprobación:', approval_approved: 'aprobó:', approval_rejected: 'rechazó:',
   role_viewer: 'cambió el rol a "Solo ver" de', role_editor: 'cambió el rol a "Editor" de', role_member: 'cambió el rol a "Miembro" de',
 };
 const kinds: Record<string, (a: string) => boolean> = {

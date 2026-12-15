@@ -5,6 +5,8 @@ import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Eye, EyeOff, History, KeyRound, Mail, UserPlus, Users } from 'lucide-react';
 import { useConfirm } from '@/components/entre-hermanos/confirm';
+import { ChangePasswordButton } from '@/components/entre-hermanos/password';
+import { ApprovalsAdmin } from '@/components/entre-hermanos/approvals-admin';
 import { AvatarButton } from '@/components/entre-hermanos/avatar-button';
 import { ChurchPeople, MissingAccounts } from '@/components/entre-hermanos/church-people';
 import { MembershipAccess } from '@/components/entre-hermanos/membership-access';
@@ -46,7 +48,7 @@ function Avatar({ person, size = 56, detail }: { person: { name: string; photo_u
   return <AvatarButton name={person.name} src={person.photo_url} size={size} detail={detail} />;
 }
 
-function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { person: Person; service?: Service; canEdit: boolean; isAdmin: boolean; close: () => void; saved: () => Promise<void> }) {
+function EditPerson({ person, service, canEdit, isAdmin, admins, close, saved, notify }: { person: Person; service?: Service; canEdit: boolean; isAdmin: boolean; admins: number; close: () => void; saved: () => Promise<void>; notify: (m: string) => void }) {
   const { t } = useLanguage();
   const [name, setName] = useState(person.name);
   const [phone, setPhone] = useState(formatPhone(person.phone));
@@ -89,12 +91,12 @@ function EditPerson({ person, service, canEdit, isAdmin, close, saved }: { perso
     await saved(); close();
   };
   const removePerson = async () => {
-    if (!supabase || !await confirm.ask({ title: t('Eliminar persona'), message: t('¿Eliminar a {name} por completo? Se borran su acceso, su perfil y su servicio. No se puede deshacer.', { name: person.name }), confirm: t('Eliminar persona'), danger: true })) return;
+    if (!supabase || !await confirm.ask({ title: t('Eliminar persona'), message: admins > 1 ? t('¿Pedir eliminar a {name} por completo? Se necesita la aprobación de más de la mitad de los administradores. Si se aprueba, se borran su acceso, su perfil y su servicio.', { name: person.name }) : t('¿Eliminar a {name} por completo? Se borran su acceso, su perfil y su servicio. No se puede deshacer.', { name: person.name }), confirm: t('Eliminar persona'), danger: true })) return;
     setBusy(true); setError('');
-    const { error: err } = await supabase.rpc('eh_admin_delete_member', { p_church: churchId, p_user: person.user_id });
+    const { data: result, error: err } = await supabase.rpc('eh_request_action', { p_church: churchId, p_action: 'delete_member', p_user: person.user_id });
     setBusy(false);
     if (err) { setError(err.message || t('No se pudo eliminar.')); return; }
-    await saved(); close();
+    await saved(); if (result === 'open') notify(t('Solicitud enviada. Falta la aprobación de los demás administradores.')); close();
   };
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,6 +234,25 @@ export default function AdminPage() {
     setFromRecord(id);
     setStaff(s => ({ ...s, name: r?.name || '', email: r?.email || '' }));
   };
+  const adminIds = useMemo(() => people.filter(p => p.role === 'admin' && p.status === 'approved').map(p => p.user_id), [people]);
+  const changeRole = (p: Person, role: string) => run(async () => {
+    if (role === p.role) return;
+    const toAdmin = role === 'admin', fromAdmin = p.role === 'admin';
+    if (toAdmin || fromAdmin) {
+      const many = adminIds.length > 1;
+      const ok = await confirm.ask({ title: t(toAdmin ? 'Hacer administrador' : 'Quitar administrador'), message: toAdmin
+        ? t(many ? '¿Pedir que {name} sea administrador? Los administradores tienen todo el poder. Se necesita la aprobación de más de la mitad.' : '¿Hacer administrador a {name}? Tendrá todo el poder, incluso eliminar personas.', { name: p.name })
+        : t(many ? '¿Pedir quitarle el rol de administrador a {name}? Se necesita la aprobación de más de la mitad.' : '¿Quitarle el rol de administrador a {name}?', { name: p.name }), confirm: t(many ? 'Enviar solicitud' : 'Confirmar'), danger: true });
+      if (!ok) return;
+      const { data, error: err } = await supabase!.rpc('eh_request_action', { p_church: churchId, p_action: toAdmin ? 'make_admin' : 'remove_admin', p_user: p.user_id, p_role: toAdmin ? null : role });
+      if (err) throw new Error(err.message || t('No se pudo cambiar el rol.'));
+      setMessage(data === 'done' ? t('Listo: el rol cambió.') : t('Solicitud enviada. Falta la aprobación de los demás administradores.'));
+    } else {
+      const { error: err } = await supabase!.rpc('eh_set_role', { p_church: churchId, p_user: p.user_id, p_role: role });
+      if (err) throw new Error(err.message || t('No se pudo cambiar el rol.'));
+    }
+    await load(); await remote.reload();
+  });
   const rpc = (fn: string, args: Record<string, unknown>, fail: string) => run(async () => { const { error: err } = await supabase!.rpc(fn, args); if (err) throw new Error(err.message || fail); await load(); await remote.reload(); });
 
   const bulk = async (status: 'approved' | 'suspended') => {
@@ -253,14 +274,15 @@ export default function AdminPage() {
   return <>{top}
     <main className="directory-main admin-main">
       <nav className="admin-nav" aria-label={t('Secciones del panel')}>{tabs.filter(x => x.show === 'all' || (x.show === 'edit' ? canEdit : isAdmin)).map(({ id, label, icon: Icon }) =>
-        <button type="button" key={id} aria-current={tab === id ? 'page' : undefined} onClick={e => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }}><Icon size={18} aria-hidden />{t(label)}{id === 'church' && missing.length > 0 && <em className="nav-count" aria-label={t('{n} sin ficha', { n: missing.length })}>{missing.length}</em>}</button>)}</nav>
-      <Fold className="intro-fold" title={<><span className="fold-eyebrow">{t('Entre Hermanos')} · Alianza Oasis</span>{t('Administración')}</>}>
+        <button type="button" key={id} aria-current={tab === id ? 'page' : undefined} onClick={e => { setTab(id); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }}><Icon size={18} aria-hidden />{t(label)}{id === 'church' && missing.length > 0 && <em className="nav-count" aria-label={t('{n} sin ficha', { n: missing.length })}>{missing.length}</em>}</button>)}</nav>
+      <Fold open={false} className="intro-fold" title={<><span className="fold-eyebrow">{t('Entre Hermanos')} · Alianza Oasis</span>{t('Administrador')}</>}>
         <p>{t('Tu rol:')}{' '}<strong>{t(roleNames[myRole])}</strong>. {isAdmin ? t('Puedes hacerlo todo.') : canEdit ? t('Puedes publicar eventos y anuncios, editar miembros y accesos.') : t('Solo puedes ver la información.')}</p>
-        <div className="admin-actions"><a className="button secondary" href={locale === 'en' ? '/fellowship' : '/entre-hermanos'}>{t('Abrir {app}', { app: t('Entre Hermanos') })}</a><button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button></div>
+        <div className="admin-actions">{remote.user?.email && <ChangePasswordButton email={remote.user.email} />}<a className="button secondary" href={locale === 'en' ? '/fellowship' : '/entre-hermanos'}>{t('Abrir {app}', { app: t('Entre Hermanos') })}</a><button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button></div>
       </Fold>
       <InstallApp banner />
       <p className="tab-hint">{t(tabHints[tab])}</p>
       {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="notice" role="status">{t(message)}</p>}
+      {isAdmin && remote.user && <ApprovalsAdmin me={remote.user.id} admins={adminIds} changed={async () => { await load(); await remote.reload(); }} notify={setMessage} />}
 
       {(tab === 'church' || tab === 'people') && <MissingAccounts missing={missing} pick={a => { setPick(people.find(p => p.user_id === a.user_id) || null); setTab('church'); }} done={async () => { await load(); setMessage(t('Miembros actualizado.')); }} />}
       {tab === 'church' && canEdit && <ChurchPeople isAdmin={isAdmin} accounts={people} changed={load} pick={pick} picked={picked} />}
@@ -278,8 +300,9 @@ export default function AdminPage() {
       {canEdit && <div className="admin-actions add-bar"><button type="button" className="button primary" aria-expanded={adding === 'person'} onClick={() => setAdding(adding === 'person' ? '' : 'person')}><UserPlus size={20} aria-hidden />{t('Agregar una persona')}</button>
         {isAdmin && <button type="button" className="button secondary" aria-expanded={adding === 'team'} onClick={() => setAdding(adding === 'team' ? '' : 'team')}><KeyRound size={20} aria-hidden />{t('Agregar al equipo')}</button>}</div>}
       <div className="admin-cols">
-      {canEdit && adding === 'person' && <Fold open title={t('Agregar una persona a {app}', { app: t('Entre Hermanos') })}>
-        <p>{t('Entre Hermanos es el directorio de oficios y servicios de la iglesia. Escribe su nombre y crea su código; lo escribe una sola vez y entra. Sirve una vez y vence en 14 días.')}</p>
+      {canEdit && adding === 'person' && <Modal title={t('Agregar una persona')} close={() => { setAdding(''); setCreated(null); }}>
+        {error && <p className="form-error" role="alert">{t(error)}</p>}
+        <p className="modal-intro">{t('Escribe su nombre y crea su código. Lo escribe una sola vez y entra. Sirve una vez y vence en 14 días.')}</p>
         <form onSubmit={e => { e.preventDefault(); if (!validPhone(newPhone)) { setError(t('Revisa el teléfono.')); return; } void run(async () => {
           const phone = newPhone.trim() ? normalizePhone(newPhone) : null;
           const { data, error: err } = await supabase!.rpc('eh_create_invite_code', { p_church: churchId, p_label: newName.trim(), p_phone: phone });
@@ -294,15 +317,26 @@ export default function AdminPage() {
           <a className="button primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${phoneDigits(created.phone)}?text=${encodeURIComponent(translate(inviteLang, inviteText(created.name), { name: created.name, link: inviteLink(created.code, inviteLang === 'en'), code: created.code }))}`}>{t('Enviar por WhatsApp')}</a>
           <button className="button secondary" onClick={() => void navigator.clipboard.writeText(created.code).then(() => setMessage(t('Código copiado.')))}>{t('Copiar código')}</button>
           <button className="button secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(created.code, inviteLang === 'en')).then(() => setMessage(t('Enlace copiado.')))}>{t('Copiar enlace')}</button></div>}
-      </Fold>}
+      </Modal>}
 
-      {isAdmin && adding === 'team' && <Fold open title={t('Agregar al equipo')}>
-        <p>{t('Crea una cuenta con correo y contraseña para alguien que ayudará a administrar. Elige qué puede hacer.')}</p>
+      {isAdmin && adding === 'team' && <Modal title={t('Agregar al equipo')} close={() => setAdding('')}>
+        {error && <p className="form-error" role="alert">{t(error)}</p>}
+        <p className="modal-intro">{t('Crea una cuenta con correo y contraseña para alguien que ayudará a administrar. Elige qué puede hacer.')}</p>
         <form onSubmit={e => { e.preventDefault(); void run(async () => {
-          const { data, error: err } = await supabase!.functions.invoke('admin-create-user', { body: { church: churchId, person: fromRecord, ...staff } });
+          const { data, error: err } = await supabase!.functions.invoke('admin-create-user', { body: { church: churchId, person: fromRecord, ...staff, role: staff.role === 'admin' ? 'editor' : staff.role } });
           if (err || data?.error) { let msg = data?.error as string | undefined; try { msg = msg || (await (err as { context?: Response }).context?.json())?.error; } catch { /* sin detalle */ } throw new Error(msg || t('No se pudo crear la cuenta.')); }
-          setMessage(t('Cuenta creada para {name}. Ya puede entrar en /admin con su correo y contraseña.', { name: staff.name }));
-          setStaff({ name: '', email: '', password: '', role: staff.role }); setFromRecord(''); await load(); await remote.reload();
+          let note = t('Cuenta creada para {name}. Ya puede entrar en /admin con su correo y contraseña.', { name: staff.name });
+          if (staff.role === 'admin') {
+            // Se crea como editor y se pide el rol de administrador: así pasa por la aprobación de los demás.
+            const { data: all } = await supabase!.rpc('eh_admin_people', { p_church: churchId });
+            const made = (all as Person[] | null)?.find(x => x.email?.toLowerCase() === staff.email.trim().toLowerCase());
+            if (!made) throw new Error(t('La cuenta se creó, pero no se pudo pedir el rol de administrador. Hazlo desde la lista de cuentas.'));
+            const { data: result, error: askErr } = await supabase!.rpc('eh_request_action', { p_church: churchId, p_action: 'make_admin', p_user: made.user_id });
+            if (askErr) throw new Error(askErr.message || t('No se pudo pedir el rol de administrador.'));
+            note += ' ' + (result === 'done' ? t('Ya es administrador.') : t('El rol de administrador espera la aprobación de los demás administradores; mientras tanto es editor.'));
+          }
+          setMessage(note);
+          setStaff({ name: '', email: '', password: '', role: staff.role }); setFromRecord(''); setAdding(''); await load(); await remote.reload();
         }); }}>
           {candidates.length > 0 && <label className="field">{t('Elegir de Miembros (opcional)')}<select value={fromRecord} onChange={e => chooseRecord(e.target.value)}><option value="">{t('Es alguien nuevo')}</option>{candidates.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
           <label className="field">{t('Nombre')}<input required maxLength={80} value={staff.name} onChange={e => setStaff({ ...staff, name: e.target.value })} /></label>
@@ -312,9 +346,11 @@ export default function AdminPage() {
           <label className="field">{t('Qué puede hacer')}<select value={staff.role} onChange={e => setStaff({ ...staff, role: e.target.value })}>
             <option value="viewer">{t('Solo ver — mira las personas, no cambia nada')}</option>
             <option value="editor">{t('Editor — publica anuncios y edita miembros y accesos')}</option>
+            <option value="admin">{t('Administrador — puede todo, incluso eliminar personas')}</option>
             </select></label>
+          {staff.role === 'admin' && <p className="modal-intro">{adminIds.length > 1 ? t('Para dar poder de administrador se necesita que más de la mitad de los administradores estén de acuerdo. La cuenta empieza como editor.') : t('Eres el único administrador, así que la cuenta será administradora al instante.')}</p>}
           <button className="button primary" disabled={busy}>{t('Crear cuenta')}</button>
-        </form></Fold>}
+        </form></Modal>}
       </div>
 
       <Fold title={t('Cuentas ({n})', { n: people.length })}>
@@ -337,7 +373,7 @@ export default function AdminPage() {
             <div className="person-info"><strong>{p.name}{mine && ` ${t('(tú)')}`}</strong><span>{formatPhone(p.phone) || t('Sin teléfono')}{p.email ? ` · ${p.email}` : ''}</span>
               {services.find(s => s.user_id === p.user_id)?.title && <span>{t(services.find(s => s.user_id === p.user_id)!.category)}: {services.find(s => s.user_id === p.user_id)!.title}</span>}</div>
             <div className="person-tags"><span className={`tag ${p.status}`}>{t(statusNames[p.status] || p.status)}</span>
-              {isAdmin && !mine ? <select aria-label={t('Rol de {name}', { name: p.name })} value={p.role} disabled={busy} onChange={e => void rpc('eh_set_role', { p_church: churchId, p_user: p.user_id, p_role: e.target.value }, t('No se pudo cambiar el rol.'))}>{Object.entries(roleNames).filter(([v]) => v !== 'admin').map(([v, l]) => <option key={v} value={v} disabled={v !== 'member' && v !== p.role && !p.email}>{t(l)}{v !== 'member' && !p.email ? ` ${t('(necesita cuenta con correo)')}` : ''}</option>)}</select> : <span className="tag">{t(roleNames[p.role] || p.role)}</span>}</div>
+              {isAdmin && !mine ? <select aria-label={t('Rol de {name}', { name: p.name })} value={p.role} disabled={busy} onChange={e => void changeRole(p, e.target.value)}>{Object.entries(roleNames).map(([v, l]) => <option key={v} value={v} disabled={v !== 'member' && v !== p.role && !p.email}>{t(l)}{v !== 'member' && !p.email ? ` ${t('(necesita cuenta con correo)')}` : ''}</option>)}</select> : <span className="tag">{t(roleNames[p.role] || p.role)}</span>}</div>
             <div className="person-actions"><button className="button secondary" onClick={() => setEditing(p)}>{canEdit ? t('Editar') : t('Ver')}</button>
               {canEdit && !mine && p.role !== 'admin' && (p.status === 'approved'
                 ? <button className="button secondary" disabled={busy} onClick={async () => { if (await confirm.ask({ title: t('Desactivar'), message: t('¿Desactivar a {name}? No podrá entrar hasta que la actives.', { name: p.name }), confirm: t('Desactivar'), danger: true })) void rpc('eh_review_membership', { p_church: churchId, p_user: p.user_id, p_status: 'suspended' }, t('No se pudo desactivar.')); }}>{t('Desactivar')}</button>
@@ -355,6 +391,6 @@ export default function AdminPage() {
       </>}
     </main>
     {confirm.node}
-    {editing && <EditPerson person={editing} service={services.find(s => s.user_id === editing.user_id)} isAdmin={isAdmin} canEdit={canEdit && (isAdmin || !['admin', 'editor'].includes(editing.role))} close={() => setEditing(null)} saved={async () => { await load(); await remote.reload(); setMessage(t('Cambios guardados.')); }} />}
+    {editing && <EditPerson person={editing} service={services.find(s => s.user_id === editing.user_id)} isAdmin={isAdmin} admins={adminIds.length} notify={setMessage} canEdit={canEdit && (isAdmin || !['admin', 'editor'].includes(editing.role))} close={() => setEditing(null)} saved={async () => { await load(); await remote.reload(); setMessage(t('Cambios guardados.')); }} />}
   </>;
 }

@@ -56,10 +56,27 @@ export function MembershipAccess({ user, refresh }: { user: User | null; refresh
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [forgot, setForgot] = useState(false);
+  const [sent, setSent] = useState(false);
   const run = async (action: () => Promise<void>) => { setBusy(true); setError(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo completar la acción.'); } finally { setBusy(false); } };
   if (user?.email) return <div className="access-panel">
     <p className="signed-in">{t('Sesión iniciada:')} <strong>{user.email}</strong></p>
     <button className="button secondary" disabled={busy} onClick={() => void run(async () => { await supabase?.auth.signOut(); await refresh(); })}>{t('Cerrar sesión')}</button>
+  </div>;
+  if (forgot) return <div className="access-panel">
+    <p>{t('Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.')}</p>
+    {error && <p className="form-error" role="alert">{t(error)}</p>}
+    {sent ? <p className="notice" role="status">{t('Si ese correo tiene una cuenta, te enviamos un enlace. Revisa tu correo (y la carpeta de spam).')}</p> :
+    <form onSubmit={e => { e.preventDefault(); void run(async () => {
+      if (!supabase) return;
+      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin` });
+      if (err && err.status !== 400 && err.status !== 422) throw new Error('No pudimos enviar el enlace. Inténtalo en unos minutos.');
+      setSent(true);
+    }); }}>
+      <label className="field">{t('Tu correo')}<input type="email" autoComplete="email" required maxLength={254} disabled={busy} value={email} onChange={e => setEmail(e.target.value)} /></label>
+      <button disabled={busy} className="button primary">{t(busy ? 'Un momento…' : 'Enviar enlace')}</button>
+    </form>}
+    <button type="button" className="text-button" onClick={() => { setForgot(false); setSent(false); setError(''); }}>{t('Volver a entrar')}</button>
   </div>;
   return <div className="access-panel">
     <p>{t('Solo para administradores.')}</p>
@@ -74,6 +91,7 @@ export function MembershipAccess({ user, refresh }: { user: User | null; refresh
       <label className="field" htmlFor="admin-password">{t('Contraseña')}</label>
       <div className="password-box"><input id="admin-password" type={show ? 'text' : 'password'} autoComplete="current-password" required maxLength={128} disabled={busy} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="eye-button" aria-label={t(show ? 'Ocultar contraseña' : 'Ver contraseña')} aria-pressed={show} onClick={() => setShow(v => !v)}>{show ? <EyeOff size={24} /> : <Eye size={24} />}</button></div>
       <button disabled={busy} className="button primary">{t(busy ? 'Un momento…' : 'Entrar')}</button>
+      <button type="button" className="text-button" onClick={() => { setForgot(true); setError(''); }}>{t('Olvidé mi contraseña')}</button>
     </form>
   </div>;
 }

@@ -79,11 +79,12 @@ function PersonForm({ person, account, startAs = 'member', photoUrl, known, fami
 
   const confirm = useConfirm();
   const remove = async () => {
-    if (!supabase || !person || !await confirm.ask({ title: t('Eliminar'), message: t('¿Eliminar la información de {name}? No se puede deshacer.', { name: person.name }), confirm: t('Eliminar'), danger: true })) return;
+    if (!supabase || !person || !await confirm.ask({ title: t('Eliminar'), message: t('¿Eliminar la información de {name}? Si hay varios administradores, se necesita la aprobación de más de la mitad. No se puede deshacer.', { name: person.name }), confirm: t('Eliminar'), danger: true })) return;
     setBusy(true); setError('');
-    const { error: err } = await supabase.rpc('eh_delete_person', { p_id: person.id });
+    const { data: result, error: err } = await supabase.rpc('eh_request_action', { p_church: churchId, p_action: 'delete_record', p_record: person.id });
     setBusy(false);
     if (err) { setError(err.message || t('No se pudo eliminar.')); return; }
+    if (result === 'open') { await saved(t('Solicitud enviada. Falta la aprobación de los demás administradores.')); close(); return; }
     if (person.photo_path) await supabase.storage.from(BUCKET).remove([person.photo_path]);
     await saved(t('Persona eliminada.')); close();
   };
