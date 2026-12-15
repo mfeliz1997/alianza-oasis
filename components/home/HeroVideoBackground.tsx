@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Pause, Play } from "lucide-react";
-import { useLocale } from "@/components/providers/LocaleProvider";
 import { localMedia } from "@/lib/local-media";
 
 const PORTRAIT = "(orientation: portrait)";
@@ -26,9 +24,6 @@ export function HeroVideoBackground() {
   const [ready, setReady] = useState(false);
   const [playVideo, setPlayVideo] = useState(false);
   const [source, setSource] = useState("");
-  const [playing, setPlaying] = useState(false);
-  const paused = useRef(false);
-  const { locale } = useLocale();
 
   useEffect(() => {
     const portrait = window.matchMedia(PORTRAIT);
@@ -49,7 +44,6 @@ export function HeroVideoBackground() {
     if (!video || !root) return;
 
     const tryPlay = () => {
-      if (paused.current) return;
       // Safari y Firefox solo arrancan solos si el video está silenciado en el propio elemento.
       video.muted = true;
       void video.play().catch(() => {
@@ -90,14 +84,6 @@ export function HeroVideoBackground() {
     };
   }, [source, playVideo]);
 
-  const toggle = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    paused.current = !video.paused;
-    if (video.paused) void video.play().catch(() => {});
-    else video.pause();
-  };
-
   return (
     <>
     <div
@@ -126,8 +112,6 @@ export function HeroVideoBackground() {
             loop
             playsInline
             preload="auto"
-            onPlaying={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
             className="absolute inset-0 h-full w-full object-cover"
           >
             <source src={source} type="video/mp4" />
@@ -141,16 +125,6 @@ export function HeroVideoBackground() {
         aria-hidden
       />
     </div>
-    {playVideo && source && (
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={playing ? (locale === "en" ? "Pause video" : "Pausar video") : locale === "en" ? "Play video" : "Reproducir video"}
-        className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/40 text-white/90 transition-colors hover:bg-black/60"
-      >
-        {playing ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
-      </button>
-    )}
     </>
   );
 }
