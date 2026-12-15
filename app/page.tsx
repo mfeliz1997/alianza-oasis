@@ -11,6 +11,7 @@ export default async function HomePage() {
   return (
     <>
       <LiveStreamHeroSection />
+      {/* Sección "¿Cómo podemos servirte?" desactivada por ahora: <QuickActions /> (components/home/QuickActions.tsx) */}
       <ServiceScheduleSection />
       {latest && <LatestStreamSection videoId={latest.videoId} title={latest.title} />}
       <ServiciosSection />

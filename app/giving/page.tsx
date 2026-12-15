@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HandHeart, Heart, Users } from "lucide-react";
 import { getServerLocale } from "@/lib/i18n/get-locale";
 import { givingConfig, givingContent } from "@/lib/giving-content";
+import { GiveOnline } from "@/components/giving/give-online";
 
 export async function generateMetadata() {
   const locale = await getServerLocale();
@@ -73,25 +74,7 @@ export default async function GivingPage() {
               </p>
             </div>
 
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
-              <Link
-                href={givingConfig.paypalUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center rounded-full bg-[#0070ba] px-8 text-sm font-semibold text-white transition hover:bg-[#005ea6]"
-              >
-                {t.giveOnline.paypalCta}
-              </Link>
-
-              <div className="rounded-xl border border-border bg-white px-5 py-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  {t.giveOnline.zelleLabel}
-                </p>
-                <p className="mt-1 font-mono text-base font-medium">
-                  {givingConfig.zelleEmail}
-                </p>
-              </div>
-            </div>
+            <GiveOnline locale={locale} />
           </section>
 
           {/* Volunteer */}

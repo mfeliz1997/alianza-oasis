@@ -1,3 +1,4 @@
+import { AddToCalendar } from "@/components/events/AddToCalendar";
 import Image from "next/image";
 import { format } from "date-fns";
 import { enUS, es } from "date-fns/locale";
@@ -79,6 +80,7 @@ export async function EventsList() {
                   {event.plainDescription}
                 </p>
               )}
+              <AddToCalendar className="mt-5 self-start" title={event.title} start={event.startDate} end={(event as { endDate?: string }).endDate} location={event.location} description={event.plainDescription} locale={locale === "en" ? "en" : "es"} />
               {event.description && event.description.length > 0 && (
                 <div className="prose prose-sm mt-4 max-w-none text-muted-foreground">
                   <PortableText value={event.description} />

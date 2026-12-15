@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './eh.css';
 import { getServerLocale } from '@/lib/i18n/get-locale';
+import { UpdatePrompt } from '@/components/entre-hermanos/update-prompt';
 import { LanguageProvider } from '@/components/entre-hermanos/language-provider';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,5 +14,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function EntreHermanosLayout({ children }: { children: React.ReactNode }) {
-  return <div className="eh-app"><LanguageProvider>{children}</LanguageProvider></div>;
+  return <div className="eh-app"><LanguageProvider>{children}<UpdatePrompt /></LanguageProvider></div>;
 }

@@ -1279,3 +1279,18 @@ dialog.confirm { width: min(440px, calc(100% - clamp(20px, 6vw, 40px))); border-
 .eh-app .install-banner .button:hover { background: var(--brand-sky); }
 @media (max-width: 640px) { .eh-app .install-banner { flex-wrap: wrap; } .eh-app .install-banner p { flex: 1 1 calc(100% - 70px); } .eh-app .install-banner .button { width: 100%; } }
 .eh-app .install-banner p { align-self: center; }
+
+/* Aviso de versión nueva: centrado y grande */
+.eh-app .update-box { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 8px 0 4px; }
+.eh-app .update-icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--brand-sky); color: var(--brand-navy); animation: update-spin 3s ease-in-out infinite; }
+.eh-app .update-box p { margin: 0; font-size: 20px; max-width: 28ch; }
+.eh-app .update-box .button { width: 100%; max-width: 360px; }
+@keyframes update-spin { 0%, 70%, 100% { transform: rotate(0); } 85% { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .eh-app .update-icon { animation: none; } }
+
+/* Mensajes: motivo y datos de visita */
+.eh-app .topic-badge { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; vertical-align: middle; background: var(--brand-sky); color: var(--brand-navy); }
+.eh-app .topic-new { background: #e3f4e8; color: #1c6b3a; }
+.eh-app .topic-prayer { background: #fdeadb; color: #a1480f; }
+.eh-app .topic-help { background: #fde7e7; color: #8b261d; }
+.eh-app .visit-info { color: var(--brand-navy) !important; font-weight: 600; }

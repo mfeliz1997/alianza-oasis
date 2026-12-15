@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
+// Identifica cada despliegue para avisar a la app instalada cuando hay una versión nueva.
+const buildId = process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now());
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.sanity.io" },

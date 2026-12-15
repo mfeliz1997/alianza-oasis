@@ -7,7 +7,8 @@ import { supabase } from "@/lib/entre-hermanos/supabase";
 import { normalizePhone, formatPhone } from "@/lib/entre-hermanos/directory";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ShareButton } from "@/components/events/ShareButton";
-import { formatWhen, inLanguage, isPast, localizePost, type PublicPost } from "@/lib/posts";
+import { AddToCalendar } from "@/components/events/AddToCalendar";
+import { formatWhen, hasTime, inLanguage, isPast, localizePost, type PublicPost } from "@/lib/posts";
 
 type Post = PublicPost & { capacity: number | null; seats_taken: number; max_per_person?: number };
 
@@ -114,6 +115,9 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
       </div>
       {post.description && <p className="mt-6 whitespace-pre-line text-lg leading-relaxed">{post.description}</p>}
       <ShareButton url={() => `${window.location.origin}/eventos/${slug}`} title={post.title} label={t.share} copied={t.copied} className="mt-6 inline-flex h-12 items-center gap-2 rounded-full border border-primary px-6 text-base font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground" />
+      {post.kind === "event" && post.starts_at && !past && (
+        <AddToCalendar className="ml-3 mt-6 align-top" title={post.title} start={post.starts_at} allDay={!hasTime(post.starts_at)} location={post.location} description={post.description} url={typeof window !== "undefined" ? `${window.location.origin}/eventos/${slug}` : undefined} locale={locale === "en" ? "en" : "es"} />
+      )}
 
       {past && <p className="mt-8 rounded-3xl border border-border bg-brand-sky/40 p-6 text-lg font-medium text-primary" role="status">{t.past}</p>}
 
