@@ -1294,3 +1294,13 @@ dialog.confirm { width: min(440px, calc(100% - clamp(20px, 6vw, 40px))); border-
 .eh-app .topic-prayer { background: #fdeadb; color: #a1480f; }
 .eh-app .topic-help { background: #fde7e7; color: #8b261d; }
 .eh-app .visit-info { color: var(--brand-navy) !important; font-weight: 600; }
+
+/* Ficha de miembro */
+.eh-app .person-detail { display: grid; gap: 18px; }
+.eh-app .detail-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.eh-app .detail-contact { display: flex; flex-wrap: wrap; gap: 8px; }
+.eh-app .detail-list { display: grid; gap: 0; margin: 0; }
+.eh-app .detail-list > div { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line, #e3e8ef); }
+.eh-app .detail-list dt { color: var(--muted, #5b6676); font-weight: 600; }
+.eh-app .detail-list dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+@media (max-width: 480px) { .eh-app .detail-list > div { grid-template-columns: 1fr; gap: 2px; } }

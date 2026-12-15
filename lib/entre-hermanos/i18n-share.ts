@@ -167,4 +167,9 @@ export const shareEnglish: Record<string, string> = {
   "Personas": "People",
   "Niños": "Children",
   "Idioma": "Language",
+  "Profesión": "Profession",
+  "Idiomas": "Languages",
+  "Notas": "Notes",
+  "Parqueo": "Parking",
+  "Vehículo": "Vehicle",
 };

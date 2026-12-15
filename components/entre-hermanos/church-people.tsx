@@ -3,7 +3,7 @@
 import { useLive } from '@/lib/use-live';
 import { useLanguage } from '@/components/entre-hermanos/language-provider';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Download, FileSpreadsheet, MessageCircle, Phone, Plus } from 'lucide-react';
+import { AlertTriangle, Download, FileSpreadsheet, MessageCircle, Pencil, Phone, Plus } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
@@ -141,6 +141,38 @@ function PersonForm({ person, account, startAs = 'member', photoUrl, known, fami
   </Modal>;
 }
 
+function PersonDetail({ person, photoUrl, relatives, birthday, close, edit }: { person: ChurchPerson; photoUrl?: string; relatives: string[]; birthday: string; close: () => void; edit: () => void }) {
+  const { t } = useLanguage();
+  const car = [person.car_type, [person.car_make, person.car_model].filter(Boolean).join(' '), person.car_plate && `${t('Placa')} ${person.car_plate}`].filter(Boolean).join(' · ');
+  const rows: [string, React.ReactNode][] = [
+    [t('Estado'), t(statusLabels[person.status])],
+    [t('Teléfono'), person.phone && <a href={`tel:${person.phone}`}>{formatPhone(person.phone)}</a>],
+    [t('Correo'), person.email && <a href={`mailto:${person.email}`}>{person.email}</a>],
+    [t('Dirección'), person.address],
+    [t('Cumpleaños'), birthday],
+    [t('Profesión'), person.profession],
+    [t('Familia'), [person.family, ...relatives].filter(Boolean).join(', ')],
+    [t('Idiomas'), person.languages.map(l => t(l)).join(', ')],
+    [t('Ministerios'), person.ministries.map(m => t(m)).join(', ')],
+    [t('Parqueo'), person.parking_spot],
+    [t('Vehículo'), car],
+    [t('Notas'), person.notes],
+  ];
+  const filled = rows.filter(([, v]) => !!v);
+  return <Modal title={person.name} close={close}>
+    <div className="person-detail">
+      <div className="detail-top"><span className="roster-photo"><AvatarButton name={person.name} src={photoUrl} size={96} /></span>
+        {person.phone && <span className="detail-contact">
+          <a className="button secondary" href={`tel:${person.phone}`}><Phone size={18} aria-hidden />{t('Llamar')}</a>
+          <a className="button secondary" href={`https://wa.me/${phoneDigits(person.phone)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden />WhatsApp</a>
+        </span>}</div>
+      {filled.length ? <dl className="detail-list">{filled.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : <p>{t('Sin datos')}</p>}
+    </div>
+    <div className="modal-actions sticky"><button type="button" className="button secondary" onClick={close}>{t('Cerrar')}</button>
+      <button type="button" className="button primary" onClick={edit}><Pencil size={18} aria-hidden />{t('Editar')}</button></div>
+  </Modal>;
+}
+
 function ImportPeople({ close, done }: { close: () => void; done: (message: string) => Promise<void> }) {
   const { t, locale } = useLanguage();
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -230,6 +262,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
   const { t, locale } = useLanguage();
   const [people, setPeople] = useState<ChurchPerson[]>([]);
   const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [viewing, setViewing] = useState<ChurchPerson | null>(null);
   const [editing, setEditing] = useState<{ person: ChurchPerson | null; account?: Account } | null>(null);
   const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState('');
@@ -303,7 +336,7 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
     </div>
     <ul className="roster">{shown.map(p => <li key={p.id}>
       <span className="roster-photo"><AvatarButton name={p.name} src={photoOf(p)} size={48} detail={[formatPhone(p.phone), p.family].filter(Boolean).join(' · ') || undefined} /></span>
-      <button type="button" className="roster-main" onClick={() => setEditing({ person: p })}>
+      <button type="button" className="roster-main" onClick={() => setViewing(p)}>
         <span className="roster-name"><strong>{p.name}</strong><small>{[p.family, p.profession, view === 'birthday' && p.birthday ? birthdayText(p.birthday) : formatPhone(p.phone)].filter(Boolean).join(' · ') || t('Sin datos')}</small></span>
         <span className="roster-tags">{p.status !== 'member' && <em className="tag pending">{t(statusLabels[p.status])}</em>}{p.parking_spot && <em className="tag account">P {p.parking_spot}</em>}{p.ministries.slice(0, 3).map(m => <em className="tag" key={m}>{t(m)}</em>)}{p.user_id && <em className="tag account">{t('Con cuenta')}</em>}</span>
       </button>
@@ -319,6 +352,8 @@ export function ChurchPeople({ isAdmin, accounts, changed, pick, picked }: { isA
     {!loading && !error && shown.length + pending.length === 0 && <p>{!people.length ? t('Todavía no hay nadie. Toca "Agregar" o importa tu Excel.') : q || ministry ? t('No hay personas con esa búsqueda.') : t('No hay nadie en esta lista.')}</p>}
     </>}
     {importing && <ImportPeople close={() => setImporting(false)} done={saved} />}
+    {viewing && !editing && (() => { const v = people.find(p => p.id === viewing.id) || viewing; return <PersonDetail person={v} photoUrl={photoOf(v)} birthday={v.birthday ? birthdayText(v.birthday) : ''}
+      relatives={v.family ? people.filter(p => p.id !== v.id && p.family === v.family).map(p => p.name) : []} close={() => setViewing(null)} edit={() => { setEditing({ person: v }); setViewing(null); }} />; })()}
     {editing && <PersonForm key={current?.id || editing.account?.user_id || 'new'} person={current} account={editing.account} startAs={section === 'parking' || view === 'visitor' ? 'visitor' : 'member'} photoUrl={current ? photoOf(current) : undefined} known={known} families={families}
       relatives={current?.family ? people.filter(p => p.id !== current.id && p.family === current.family).map(p => p.name) : []} isAdmin={isAdmin} close={() => setEditing(null)} saved={saved} />}
   </section>;
