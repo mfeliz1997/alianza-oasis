@@ -1,12 +1,12 @@
 import { getServerLocale } from '@/lib/i18n/get-locale';
 
-// El nombre de la app instalada sigue el idioma: Entre Hermanos (español) o Fellowship (inglés).
+// El nombre de la app instalada es OasisNYC en todos los idiomas.
 export async function GET() {
   const en = (await getServerLocale()) === 'en';
   const body = {
     id: '/admin',
-    name: en ? 'Fellowship · Admin' : 'Entre Hermanos · Admin',
-    short_name: en ? 'Fellowship Admin' : 'Entre Hermanos',
+    name: 'OasisNYC',
+    short_name: 'OasisNYC',
     description: en ? 'Administration of Alianza Oasis Fellowship.' : 'Administración de Entre Hermanos de Alianza Oasis.',
     start_url: '/admin',
     scope: '/admin',

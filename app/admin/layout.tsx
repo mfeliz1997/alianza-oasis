@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
     // App instalable: el manifiesto solo se enlaza aquí, así el resto del sitio no lo ofrece.
     manifest: '/admin/manifest.webmanifest',
-    appleWebApp: { capable: true, title: locale === 'en' ? 'Fellowship Admin' : 'Entre Hermanos' },
+    appleWebApp: { capable: true, title: 'OasisNYC' },
   };
 }
 
