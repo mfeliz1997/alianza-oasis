@@ -9,7 +9,7 @@ import { normalizePhone, formatPhone } from "@/lib/entre-hermanos/directory";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ShareButton } from "@/components/events/ShareButton";
 import { AddToCalendar } from "@/components/events/AddToCalendar";
-import { formatWhen, hasTime, inLanguage, isPast, localizePost, type PublicPost } from "@/lib/posts";
+import { formatWhen, hasTime, inLanguage, isPast, isRepeating, localizePost, repeatLabel, type PublicPost } from "@/lib/posts";
 
 type Post = PublicPost & { capacity: number | null; seats_taken: number; max_per_person?: number };
 
@@ -91,7 +91,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
       {post.photos.length > 0 && (
         <div className="mb-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={post.photos[photo] ?? post.photos[0]} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-md" />
+          <img src={post.photos[photo] ?? post.photos[0]} alt="" className={`w-full rounded-3xl shadow-md ${isRepeating(post) ? "aspect-video object-contain" : "aspect-[4/3] object-cover"}`} />
           {post.photos.length > 1 && (
             <div className="mt-3 flex gap-2 overflow-x-auto">
               {post.photos.map((u, i) => (
@@ -107,6 +107,7 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
       {post.visibility === "members" && <p className="mb-3 inline-block rounded-full bg-brand-gold px-3 py-1 text-xs font-semibold text-white">{t.members}</p>}
       <h1 className="text-3xl font-semibold tracking-tight text-primary sm:text-4xl">{post.title}</h1>
       <div className="mt-4 space-y-2 text-muted-foreground">
+        {isRepeating(post) && <p className="flex items-center gap-2 text-lg font-medium text-brand-teal"><CalendarDays className="h-5 w-5" aria-hidden />{repeatLabel(post, locale)}</p>}
         {post.starts_at && (
           <p className="flex items-center gap-2 text-lg font-medium text-brand-teal">
             <CalendarDays className="h-5 w-5" aria-hidden />

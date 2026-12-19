@@ -322,7 +322,7 @@ export default function Home() {
           <h1>{t('Bienvenido a Entre Hermanos')}</h1>
           <p>{t('Aquí encuentras los oficios y talentos de tu iglesia. Para entrar, escribe el código que te dieron.')}</p>
           <CodeGate member={remote.member} refresh={remote.reload} />
-          <p className="gate-help">{t('¿No tienes código? Pídeselo a tu pastor o a quien te invitó.')}</p>
+          <p className="gate-help">{t('¿No tienes código? Pídelo en la oficina.')}</p>
         </section>
       </main>
     </>;
@@ -339,13 +339,13 @@ export default function Home() {
         <h1 id="hub-title">{t('¿Qué quieres hacer hoy?')}</h1>
         <p>{t('Toca una opción para empezar.')}</p>
         <div className="hub-grid">
-          <button type="button" className="hub-card hub-services" onClick={() => go('services')}><span className="hub-icon" aria-hidden="true"><Wrench size={44} /></span><span className="hub-text"><strong>{t('Servicios')}</strong><small>{t('Servicios entre hermanos')}</small><span className="hub-tap" aria-hidden="true"><MousePointerClick size={20} />{t('Toca aquí')}</span></span></button>
+          <button type="button" className="hub-card hub-services" onClick={() => go('services')}><span className="hub-icon" aria-hidden="true"><Wrench size={44} /></span><span className="hub-text"><strong>{t('Contratar')}</strong><small>{t('Contrata a un hermano de la iglesia')}</small><small>{t('Patrocina a los nuestros')}</small><span className="hub-tap" aria-hidden="true"><MousePointerClick size={20} />{t('Toca aquí')}</span></span></button>
           <button type="button" className="hub-card hub-volunteers" onClick={() => go('volunteers')}><span className="hub-icon" aria-hidden="true"><HandHeart size={44} /></span><span className="hub-text"><strong>{t('Voluntarios')}</strong><small>{t('Ayudar o pedir ayuda.')}</small><span className="hub-tap" aria-hidden="true"><MousePointerClick size={20} />{t('Toca aquí')}</span></span></button>
           <button type="button" className="hub-card hub-gifts" onClick={() => go('gifts')}><span className="hub-icon" aria-hidden="true"><Gift size={44} /></span><span className="hub-text"><strong>{t('Donar')}</strong><small>{t('Dar algo a un hermano.')}</small><span className="hub-tap" aria-hidden="true"><MousePointerClick size={20} />{t('Toca aquí')}</span></span></button>
         </div>
       </section> : <nav className="section-nav" aria-label={t('Navegación principal')}>
         <button type="button" className="button secondary" onClick={() => go('hub')}><ArrowLeft size={20} />{t('Volver al inicio')}</button>
-        {([['services', 'Servicios', Wrench], ['volunteers', 'Voluntarios', HandHeart], ['gifts', 'Donar', Gift]] as const).map(([id, label, Icon]) => <button type="button" key={id} aria-current={view === id ? 'page' : undefined} className={view === id ? 'active' : ''} onClick={() => go(id)}><Icon size={20} aria-hidden="true" />{t(label)}</button>)}
+        {([['services', 'Contratar', Wrench], ['volunteers', 'Voluntarios', HandHeart], ['gifts', 'Donar', Gift]] as const).map(([id, label, Icon]) => <button type="button" key={id} aria-current={view === id ? 'page' : undefined} className={view === id ? 'active' : ''} onClick={() => go(id)}><Icon size={20} aria-hidden="true" />{t(label)}</button>)}
       </nav>}
       {view === 'services' && <>
       <section className="intro">

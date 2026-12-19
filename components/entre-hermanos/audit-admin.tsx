@@ -17,7 +17,7 @@ const labels: Record<string, string> = {
   post_saved: 'guardó un evento o anuncio', post_deleted: 'eliminó un evento o anuncio',
   member_deleted: 'eliminó a una persona', admin_deleted_member: 'eliminó a una persona', admin_deleted_service: 'eliminó un servicio',
   admin_updated_member: 'editó a una persona', invitation_created: 'creó un código', invitation_revoked: 'anuló un código',
-  code_redeemed: 'entró con un código', membership_approved: 'activó el acceso de', membership_suspended: 'desactivó el acceso de',
+  code_redeemed: 'entró con un código', transfer_link_created: 'creó un enlace de cambio de teléfono para', device_transferred: 'pasó su cuenta a un teléfono nuevo,', membership_approved: 'activó el acceso de', membership_suspended: 'desactivó el acceso de',
   membership_rejected: 'rechazó el acceso de', membership_requested: 'pidió acceso',
   role_admin: 'hizo administrador a', approval_requested: 'pidió aprobación:', approval_approved: 'aprobó:', approval_rejected: 'rechazó:',
   role_viewer: 'cambió el rol a "Solo ver" de', role_editor: 'cambió el rol a "Editor" de', role_member: 'cambió el rol a "Miembro" de',

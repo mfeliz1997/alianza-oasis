@@ -12,14 +12,14 @@ let deferred: InstallEvent | null = null;
 const listeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', e => {
-    // Solo en /admin; en el resto del sitio no se toca.
-    if (!window.location.pathname.startsWith('/admin')) return;
+    // Solo en /admin y en Entre Hermanos; en el resto del sitio no se toca.
+    if (!/^\/(admin|entre-hermanos|fellowship)/.test(window.location.pathname)) return;
     e.preventDefault(); deferred = e as InstallEvent; listeners.forEach(f => f());
   });
 }
 
 /** Botón para instalar el panel como app. No sale si ya está instalada o el navegador no lo permite. */
-export function InstallApp({ banner = false }: { banner?: boolean }) {
+export function InstallApp({ banner = false, title }: { banner?: boolean; title?: string }) {
   const { t } = useLanguage();
   const [ready, setReady] = useState(false);
   const [ios, setIos] = useState(false);
@@ -44,7 +44,7 @@ export function InstallApp({ banner = false }: { banner?: boolean }) {
   if (!ready && !ios) return null;
   return <>
     {banner
-      ? <div className="install-banner"><span className="install-icon" aria-hidden="true"><Download size={24} /></span><p><strong>{t('Instala la app')}</strong></p><button type="button" className="button primary" onClick={() => void install()}>{t('Instalar app')}</button></div>
+      ? <div className="install-banner"><span className="install-icon" aria-hidden="true"><Download size={24} /></span><p><strong>{title || t('Instala la app')}</strong></p><button type="button" className="button primary" onClick={() => void install()}>{t('Instalar app')}</button></div>
       : <button type="button" className="button secondary" onClick={() => void install()}><Download size={18} aria-hidden />{t('Instalar app')}</button>}
     {help && <Modal title={t('Instalar app')} close={() => setHelp(false)}>
       <p>{t('Toca el botón Compartir del navegador y elige «Agregar a inicio».')}</p>

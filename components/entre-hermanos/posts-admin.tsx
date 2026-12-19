@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, Globe2, ImagePlus, Link2, Lock, Megaphone, X } from 'lucide-react';
 import { supabase, churchId } from '@/lib/entre-hermanos/supabase';
 import { shrinkImage } from '@/lib/entre-hermanos/image';
-import { formatWhen, isPast } from '@/lib/posts';
+import { formatWhen, isPast, isRepeating, repeatLabel, type Remind, type RepeatKind } from '@/lib/posts';
 import { usePhotoCropper } from '@/components/entre-hermanos/photo-cropper';
 import { Modal } from '@/components/entre-hermanos/modal';
 import { DateTimePicker } from '@/components/entre-hermanos/date-picker';
@@ -21,6 +21,7 @@ export type Post = {
   starts_at: string | null; location: string | null; visibility: 'public' | 'members' | 'link';
   rsvp_enabled: boolean; capacity: number | null; max_per_person?: number; published: boolean; created_at: string;
   title_en?: string | null; description_en?: string | null; photos_en?: string[] | null; starts_at_en?: string | null; location_en?: string | null;
+  repeat_kind?: RepeatKind; repeat_days?: number[]; repeat_time?: string | null; remind?: Remind;
 };
 type Rsvp = { post_id: string; name: string; phone: string; guests: number; created_at: string };
 
@@ -42,7 +43,7 @@ function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange
 }
 
 function PostForm({ post, close, saved }: { post: Post | null; close: () => void; saved: () => Promise<void> }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [kind, setKind] = useState<Post['kind']>(post?.kind || 'event');
   const [title, setTitle] = useState(post?.title || '');
   const [description, setDescription] = useState(post?.description || '');
@@ -64,6 +65,12 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
   const [photosEn, setPhotosEn] = useState<string[]>(post?.photos_en || []);
   const [startsAtEn, setStartsAtEn] = useState(toLocalInput(post?.starts_at_en || null));
   const [locationEn, setLocationEn] = useState(post?.location_en || '');
+  // Fijo: se repite y nunca vence. Los días son 0 = domingo … 6 = sábado.
+  const [repeatKind, setRepeatKind] = useState<RepeatKind>(post?.repeat_kind || 'none');
+  const [repeatDays, setRepeatDays] = useState<number[]>(post?.repeat_days || []);
+  const [repeatTime, setRepeatTime] = useState(post?.repeat_time || '');
+  const [remind, setRemind] = useState<Remind>(post?.remind || 'both');
+  const repeats = repeatKind !== 'none';
   const [uploading, setUploading] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -101,13 +108,15 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
     if (title.trim().length < 3 || !description.trim()) { setLang('es'); setError(t('Escribe el título y la descripción en español.')); return; }
     if (titleEn.trim() && titleEn.trim().length < 3) { setLang('en'); setError(t('El título en inglés necesita al menos 3 letras.')); return; }
     if (!titleEn.trim() && (descriptionEn.trim() || photosEn.length)) { setLang('en'); setError(t('Escribe el título en inglés; sin él no aparece en teléfonos en inglés.')); return; }
+    if (repeats && !repeatDays.length) { setError(t('Elige el día en que se repite.')); return; }
     setBusy(true); setError('');
     const { data: savedId, error: err } = await supabase.rpc('eh_save_post', { p_church: churchId, p_post: {
       id: post?.id || null, kind, title, description, photos, location, visibility, published,
-      starts_at: startsAt ? new Date(startsAt).toISOString() : null,
+      starts_at: !repeats && startsAt ? new Date(startsAt).toISOString() : null,
+      repeat_kind: repeatKind, repeat_days: repeats ? repeatDays : [], repeat_time: repeats && repeatTime ? repeatTime : null, remind,
       title_en: titleEn, description_en: descriptionEn, photos_en: photosEn, location_en: locationEn,
       starts_at_en: startsAtEn ? new Date(startsAtEn).toISOString() : null,
-      rsvp_enabled: kind === 'event' && rsvp, capacity: kind === 'event' && rsvp && capacity ? Number(capacity) : null, max_per_person: Number(maxPer),
+      rsvp_enabled: kind === 'event' && !repeats && rsvp, capacity: kind === 'event' && rsvp && capacity ? Number(capacity) : null, max_per_person: Number(maxPer),
     } });
     setBusy(false);
     if (err) { setError(err.message || t('No se pudo guardar.')); return; }
@@ -153,10 +162,32 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
         </div>}
       </div>
 
-      <div className="field">{en ? t('Día y hora en inglés (solo si es diferente)') : t('Día y hora (opcional)')}
+      {!en && <div className="option-card">
+        <Switch checked={repeats} onChange={on => { setRepeatKind(on ? 'weekly' : 'none'); if (on && !repeatDays.length) setRepeatDays([5]); }} label={t('Se repite (anuncio fijo)')} hint={t('Se queda siempre en la página hasta que lo apagues o lo borres. Sirve para cultos y reuniones semanales.')} />
+        {repeats && <>
+          <div className="seg" role="group" aria-label={t('Cómo se repite')}>
+            <button type="button" aria-pressed={repeatKind === 'weekly'} onClick={() => setRepeatKind('weekly')}>{t('Cada semana')}</button>
+            <button type="button" aria-pressed={repeatKind === 'last_of_month'} onClick={() => { setRepeatKind('last_of_month'); setRepeatDays(d => d.slice(0, 1)); }}>{t('Último del mes')}</button>
+          </div>
+          <div className="field">{repeatKind === 'weekly' ? t('Días') : t('Día (el último de cada mes)')}
+            <div className="chips" role="group" aria-label={t('Días')}>{[1, 2, 3, 4, 5, 6, 0].map(d => {
+              const on = repeatDays.includes(d);
+              return <button type="button" className="chip" key={d} aria-pressed={on} onClick={() => setRepeatDays(repeatKind === 'weekly' ? (on ? repeatDays.filter(x => x !== d) : [...repeatDays, d]) : [d])}>{new Date(Date.UTC(2023, 0, 1 + d)).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })}</button>;
+            })}</div></div>
+          <label className="field">{t('Hora')}<input type="time" value={repeatTime} onChange={e => setRepeatTime(e.target.value)} /></label>
+          <label className="field">{t('Resaltarlo en la página')}<select value={remind} onChange={e => setRemind(e.target.value as Remind)}>
+            <option value="both">{t('El día y un día antes ("Hoy" / "Mañana")')}</option>
+            <option value="day">{t('Solo el mismo día ("Hoy")')}</option>
+            <option value="before">{t('Solo un día antes ("Mañana")')}</option>
+            <option value="none">{t('No resaltarlo')}</option></select>
+            <small>{t('Siempre se ve en la página; esto solo le pone la etiqueta roja.')}</small></label>
+        </>}
+      </div>}
+
+      {!repeats && <div className="field">{en ? t('Día y hora en inglés (solo si es diferente)') : t('Día y hora (opcional)')}
         <DateTimePicker key={lang} value={en ? startsAtEn : startsAt} onChange={en ? setStartsAtEn : setStartsAt} />
         {(en ? startsAtEn : startsAt) && <button type="button" className="text-button" onClick={() => (en ? setStartsAtEn : setStartsAt)('')}>{t('Quitar fecha')}</button>}
-        <small>{en ? t('Si no la pones, usa la misma de español.') : t('Cuando llegue esa hora deja de aparecer en la página.')}</small></div>
+        <small>{en ? t('Si no la pones, usa la misma de español.') : t('Cuando llegue esa hora deja de aparecer en la página.')}</small></div>}
       {(() => {
         const label = en ? 'Place (optional)' : t('Lugar (opcional)');
         const value = en ? locationEn : location;
@@ -174,7 +205,7 @@ function PostForm({ post, close, saved }: { post: Post | null; close: () => void
         </div>;
       })()}
 
-      {kind === 'event' && <div className="option-card">
+      {kind === 'event' && !repeats && <div className="option-card">
         <Switch checked={rsvp} onChange={setRsvp} label={t('Pedir que confirmen asistencia')} hint={t('La gente se registra con su nombre y teléfono (RSVP).')} />
         {rsvp && <>
           <label className="field">{t('Cupo máximo del evento (opcional)')}<input type="number" min={1} max={5000} value={capacity} onChange={e => setCapacity(e.target.value)} placeholder={t('Sin límite')} /><small>{t('Cuando se llene, ya no aparece el botón de confirmar.')}</small></label>
@@ -240,7 +271,7 @@ export function PostsAdmin({ canEdit }: { canEdit: boolean }) {
     {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="notice" role="status">{t(message)}</p>}
     <div className="people-list">{posts.map(p => <article className="person-row" key={p.id} style={finished(p) ? { opacity: .65 } : undefined}>
       <span className="post-thumb" aria-hidden="true">{p.photos[0] ? <img src={p.photos[0]} alt="" /> : p.kind === 'event' ? '📅' : '📢'}</span>
-      <div className={p.kind === 'event' ? 'person-info opens' : 'person-info'} onClick={p.kind === 'event' ? () => setViewing(p) : undefined}><strong>{p.title}</strong><span>{!p.starts_at ? t(p.kind === 'event' ? 'Sin fecha' : 'Anuncio') : p.kind === 'event' ? when(p.starts_at, locale) : t('Anuncio hasta {when}', { when: when(p.starts_at, locale) })} · {t(visibilityNames[p.visibility])}{p.title_en ? ' · ES + EN' : ''}</span>
+      <div className={p.kind === 'event' ? 'person-info opens' : 'person-info'} onClick={p.kind === 'event' ? () => setViewing(p) : undefined}><strong>{p.title}</strong><span>{isRepeating(p) ? `${t('Fijo')}: ${repeatLabel(p, locale)}` : !p.starts_at ? t(p.kind === 'event' ? 'Sin fecha' : 'Anuncio') : p.kind === 'event' ? when(p.starts_at, locale) : t('Anuncio hasta {when}', { when: when(p.starts_at, locale) })} · {t(visibilityNames[p.visibility])}{p.title_en ? ' · ES + EN' : ''}</span>
         {(p.rsvp_enabled || count(p.id) > 0) && <span>{t(p.capacity ? '{n} personas confirmadas de {max}' : '{n} personas confirmadas', { n: count(p.id), max: p.capacity || 0 })}</span>}</div>
       <div className="person-tags"><span className={`tag ${finished(p) ? 'pending' : p.published ? 'approved' : 'suspended'}`}>{finished(p) ? t('Ya pasó') : p.published ? t('Publicado') : t('Oculto')}</span></div>
       <div className="person-actions">

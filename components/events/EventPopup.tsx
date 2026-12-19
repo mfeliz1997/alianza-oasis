@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { formatWhen, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
+import { formatWhen, isRepeating, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 const SEEN_KEY = "event-popup-seen";
 const text = {
@@ -42,7 +42,7 @@ export function EventPopup() {
       .limit(100)
       .then(({ data }) => {
         const seen = seenIds();
-        const fresh = upcomingPosts((data as PublicPost[]) ?? [], locale).filter((e) => !seen.includes(e.id)).slice(0, 3);
+        const fresh = upcomingPosts((data as PublicPost[]) ?? [], locale).filter((e) => !isRepeating(e) && !seen.includes(e.id)).slice(0, 3);
         if (!fresh.length) return;
         setEvents(fresh);
         // Se marca como visto al mostrarse, aunque la persona se vaya sin cerrarlo.

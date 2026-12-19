@@ -1,13 +1,15 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
-import { getMergedSite } from "@/lib/cms/merge-site";
 import { isTopic, type Topic } from "@/lib/contact-content";
 
 export type ContactState = { status: "idle" | "ok" | "error"; error?: "invalid" | "busy" | "failed"; topic?: Topic };
 
 const churchId =
   process.env.NEXT_PUBLIC_CHURCH_ID ?? "e4f4d77c-21c5-4ea7-87e3-6e1267905d01";
+
+/** Quien recibe una copia de cada mensaje. Se puede cambiar con CONTACT_TO_EMAIL (varios, separados por coma). */
+const DEFAULT_TO = "Nvilla@alianzaoasis.com";
 
 const SUBJECT: Record<Topic, string> = { new: "Visita nueva", prayer: "Petición de oración", question: "Pregunta", help: "Necesita ayuda" };
 
@@ -75,22 +77,23 @@ export async function submitContactForm(
   const from = process.env.CONTACT_FROM_EMAIL;
   if (resendKey && from) {
     try {
-      const site = await getMergedSite();
       const extra = [phone && `Tel: ${phone}`, visitDate && `Visita: ${visitDate}`, party && `Personas: ${party}`, kids !== null && `Niños: ${kids}`, lang && `Idioma: ${lang}`].filter(Boolean).join("\n");
-      await fetch("https://api.resend.com/emails", {
+      const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         signal: AbortSignal.timeout(10000),
         headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           from,
-          to: [process.env.CONTACT_TO_EMAIL || site.email],
+          to: (process.env.CONTACT_TO_EMAIL || DEFAULT_TO).split(",").map((x) => x.trim()).filter(Boolean),
           reply_to: email,
-          subject: `${SUBJECT[topic]}: ${name} · alianzaoasis.com`,
+          subject: `Mensaje de alianzaoasis.com · ${SUBJECT[topic]}: ${name}`,
           text: `${name} <${email}>\n${extra}\n\n${message}`,
         }),
       });
-    } catch {
+      if (!res.ok) console.error("Resend rechazó el correo:", res.status, await res.text());
+    } catch (e) {
       /* el mensaje ya quedó guardado en Supabase */
+      console.error("No se pudo enviar el correo por Resend:", e);
     }
   }
   return { status: "ok", topic };

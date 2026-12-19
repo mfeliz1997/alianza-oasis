@@ -26,7 +26,7 @@ export const english: Record<string, string> = {
 "Bienvenido a Entre Hermanos": "Welcome to Fellowship",
 "Aquí encuentras los oficios y talentos de tu iglesia. Para entrar, escribe el código que te dieron.": "Here you will find the trades and talents of your church. To enter, type the code you were given.",
 "Soy administrador": "I am an administrator",
-"¿No tienes código? Pídeselo a tu pastor o a quien te invitó.": "No code? Ask your pastor or the person who invited you.",
+"¿No tienes código? Pídelo en la oficina.": "No code? Ask for it at the church office.",
 "Acceso de administrador": "Administrator access",
 "Solo para administradores. Te enviaremos un código a tu correo.": "For administrators only. We will email you a code.",
 "Sesión iniciada:": "Signed in:",

@@ -8,8 +8,8 @@ import { useLanguage } from '@/components/entre-hermanos/language-provider';
 type Topic = 'services' | 'volunteers' | 'gifts';
 type Icon = typeof Search;
 const guide: Record<Topic, { label: string; icon: Icon; steps: { icon: Icon; text: string }[] }> = {
-  services: { label: 'Servicios', icon: Wrench, steps: [
-    { icon: MousePointerClick, text: 'Toca Servicios.' },
+  services: { label: 'Contratar', icon: Wrench, steps: [
+    { icon: MousePointerClick, text: 'Toca Contratar.' },
     { icon: Search, text: 'Escribe lo que necesitas, por ejemplo plomería, y toca Buscar.' },
     { icon: MessageCircle, text: 'Toca Escribir por WhatsApp o Llamar. Es la persona que te va a ayudar.' },
     { icon: Check, text: '¿Tienes un oficio? Toca Ofrecer mi servicio y sigue los 3 pasos.' },

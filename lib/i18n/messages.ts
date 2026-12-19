@@ -121,7 +121,7 @@ const messages = {
     hero: {
       location: "Washington Heights, NYC",
       welcomeLine1: "A church in the heart of the city",
-      welcomeLine2: "With the city in the heart",
+      welcomeLine2: "With the city in our hearts",
       planVisit: "Plan your visit",
       watchYoutube: "Watch on YouTube",
       scrollHint: "Scroll",

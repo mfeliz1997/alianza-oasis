@@ -6,18 +6,18 @@ import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { supabase, churchId } from "@/lib/entre-hermanos/supabase";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { formatWhen, isPast, postsSince, upcomingPosts, type PublicPost } from "@/lib/posts";
+import { formatWhen, isPast, isRepeating, postsSince, reminderFor, repeatLabel, upcomingPosts, type PublicPost } from "@/lib/posts";
 
 export type CmsEvent = { id: string; title: string; startDate: string; imageUrl: string | null; imageAlt: string };
 
 type Item = {
   id: string; title: string; date: string | null; image: string | null; imageAlt: string; badge: string | null;
-  members: boolean; description?: string; location?: string | null; href?: string; cta?: string;
+  members: boolean; repeat?: string; reminder?: "today" | "tomorrow" | null; description?: string; location?: string | null; href?: string; cta?: string;
 };
 
 const text = {
-  es: { event: "Evento", news: "Anuncio", members: "Solo miembros", rsvp: "Confirmar asistencia", more: "Ver más" },
-  en: { event: "Event", news: "Announcement", members: "Members only", rsvp: "RSVP", more: "Learn more" },
+  es: { event: "Evento", news: "Anuncio", members: "Solo miembros", rsvp: "Confirmar asistencia", more: "Ver más", today: "Hoy", tomorrow: "Mañana" },
+  en: { event: "Event", news: "Announcement", members: "Members only", rsvp: "RSVP", more: "Learn more", today: "Today", tomorrow: "Tomorrow" },
 } as const;
 
 /** Próximos eventos del CMS + eventos y anuncios publicados desde /admin, juntos y ordenados por fecha. */
@@ -42,13 +42,16 @@ export function UpcomingFeed({ cms, eyebrow, title, viewAll, empty }: { cms: Cms
   useEffect(() => { void load(); }, [load]);
   useLive(load, ["eh_posts"]);
 
-  const items: Item[] = [
+  let items: Item[] = [
     ...cms.filter((e) => !isPast(e.startDate)).map<Item>((e) => ({ id: `cms-${e.id}`, title: e.title, date: e.startDate, image: e.imageUrl, imageAlt: e.imageAlt, badge: null, members: false })),
     ...upcomingPosts(posts, locale).map<Item>((p) => ({
       id: p.id, title: p.title, date: p.starts_at, image: p.photos[0] ?? null, imageAlt: "", badge: p.kind === "event" ? t.event : t.news,
-      members: p.visibility === "members", description: p.description, location: p.location, href: `/eventos/${p.slug}`, cta: p.rsvp_enabled ? t.rsvp : t.more,
+      members: p.visibility === "members", repeat: isRepeating(p) ? repeatLabel(p, locale) : undefined, reminder: isRepeating(p) ? reminderFor(p) : null, description: p.description, location: p.location, href: `/eventos/${p.slug}`, cta: p.rsvp_enabled ? t.rsvp : t.more,
     })),
   ].sort((a, b) => (a.date ? new Date(a.date).getTime() : Infinity) - (b.date ? new Date(b.date).getTime() : Infinity));
+  // Lo que es hoy o mañana va primero; los fijos que no, quedan en el orden de su próxima vez.
+  const rank = (i: Item) => (i.reminder ? 0 : 1);
+  items.sort((a, b) => rank(a) - rank(b));
 
   const fmt = (iso: string) => formatWhen(iso, locale === "en" ? "en-US" : "es-US", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -72,7 +75,7 @@ export function UpcomingFeed({ cms, eyebrow, title, viewAll, empty }: { cms: Cms
             {items.map((it) => {
               const body = (
                 <>
-                  <div className="relative aspect-[4/3] overflow-hidden bg-brand-sky">
+                  <div className={`relative overflow-hidden bg-brand-sky ${it.repeat ? "aspect-video" : "aspect-[4/3]"}`}>
                     {it.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={it.image} alt={it.imageAlt} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -80,10 +83,11 @@ export function UpcomingFeed({ cms, eyebrow, title, viewAll, empty }: { cms: Cms
                       <div className="flex h-full items-center justify-center text-brand-teal"><CalendarDays className="h-12 w-12" aria-hidden /></div>
                     )}
                     {it.badge && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-primary shadow-sm">{it.badge}</span>}
+                    {it.reminder && <span className="absolute bottom-3 left-3 rounded-full bg-red-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-md">{it.reminder === "today" ? t.today : t.tomorrow}</span>}
                     {it.members && <span className="absolute right-3 top-3 rounded-full bg-brand-gold px-3 py-1 text-xs font-semibold text-white shadow-sm">{t.members}</span>}
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-5">
-                    {it.date && <p className="flex items-center gap-1.5 text-sm font-medium text-brand-teal"><CalendarDays className="h-4 w-4" aria-hidden />{fmt(it.date)}</p>}
+                    {it.repeat ? <p className="flex items-center gap-1.5 text-sm font-medium text-brand-teal"><CalendarDays className="h-4 w-4" aria-hidden />{it.repeat}</p> : it.date && <p className="flex items-center gap-1.5 text-sm font-medium text-brand-teal"><CalendarDays className="h-4 w-4" aria-hidden />{fmt(it.date)}</p>}
                     <h3 className="text-lg font-semibold leading-snug text-primary">{it.title}</h3>
                     {it.description && <p className="line-clamp-2 text-sm text-muted-foreground">{it.description}</p>}
                     {it.location && <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="h-4 w-4" aria-hidden />{it.location}</p>}
