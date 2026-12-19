@@ -275,9 +275,10 @@ export default function Home() {
       await remote.reload(); setEditor(null); setToast('El servicio se eliminó del directorio.'); return true;
     }
     if (remote.active) {
-      const own = store.profiles.find(p => p.id === id);
-      if (!own) throw new Error('No se pudo eliminar el servicio.');
-      await remote.save({ ...own, offering: false, title: '', description: '', zone: '', category: own.category || 'Electricidad' });
+      if (!supabase) throw new Error('No se pudo eliminar el servicio.');
+      const { error } = await supabase.rpc('eh_delete_my_service', { p_church: churchId });
+      if (error) throw new Error(error.message);
+      await remote.reload();
       setEditor(null);
       setToast('Tu servicio se eliminó del directorio.');
       return true;
