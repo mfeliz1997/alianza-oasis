@@ -82,6 +82,9 @@ export function EventPopup() {
 
   const ev = events[index];
   const listMode = reminders.length > 0;
+  // El título dice solo el día que toca; si hay de los dos, dice ambos.
+  const hasToday = reminders.some((r) => r.when === "today"), hasTomorrow = reminders.some((r) => r.when === "tomorrow");
+  const heading = hasToday && hasTomorrow ? t.soon : hasToday ? t.today : hasTomorrow ? t.tomorrow : t.fresh;
   const fmt = (iso: string) => formatWhen(iso, locale === "en" ? "en-US" : "es-US", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 
   return (
@@ -93,7 +96,7 @@ export function EventPopup() {
           onClick={close}
         >
           <motion.div
-            role="dialog" aria-modal="true" aria-label={listMode ? t.soon : ev?.title}
+            role="dialog" aria-modal="true" aria-label={listMode ? heading : ev?.title}
             className="relative w-full max-w-md overflow-hidden rounded-t-[2rem] bg-white shadow-2xl sm:rounded-[2rem]"
             initial={{ y: 60, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 40, opacity: 0 }}
             transition={{ type: "spring", damping: 26, stiffness: 260 }}
@@ -103,7 +106,7 @@ export function EventPopup() {
               <X className="h-5 w-5" />
             </button>
             {listMode ? <div className="max-h-[85vh] overflow-y-auto p-6 pb-7">
-              <h2 className="pr-10 text-2xl font-semibold tracking-tight text-primary">{t.soon}</h2>
+              <h2 className="pr-10 text-2xl font-semibold tracking-tight text-primary">{heading}</h2>
               <ul className="mt-4 space-y-3">
                 {reminders.map(({ post, when }) => (
                   <li key={post.id}><Link href={`/eventos/${post.slug}`} onClick={close} className="flex items-center gap-3 rounded-2xl border border-border p-3 transition hover:bg-brand-sky/40">
