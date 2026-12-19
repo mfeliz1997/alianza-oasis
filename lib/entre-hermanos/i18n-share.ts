@@ -109,7 +109,7 @@ export const shareEnglish: Record<string, string> = {
   "¿Quieres algo que vieron? Toca Lo quiero. Se abre WhatsApp.": "Want something you saw? Tap I want it. WhatsApp opens.",
   "Cuando ya lo donaste, toca Ya se donó.": "When you have donated it, tap Already donated.",
   "¿Todavía no puedes? Pídele a un hermano que se siente contigo y lo hagan juntos.": "Still stuck? Ask a brother or sister to sit with you and do it together.",
-  "Te lo explicamos paso a paso, con dibujos.": "We explain it step by step, with pictures.",
+  "Te lo explicamos paso a paso.": "We explain it step by step.",
   "Ver cómo se usa": "See how it works",
   "Cada servicio es un acuerdo entre hermanos. La iglesia no se hace responsable de los trabajos ni de los pagos.": "Each service is an agreement between brothers and sisters. The church is not responsible for the work or the payments.",
   "La ayuda voluntaria es entre hermanos. La iglesia no se hace responsable de lo que pase al ayudar o recibir ayuda.": "Volunteer help is between brothers and sisters. The church is not responsible for what happens when helping or receiving help.",

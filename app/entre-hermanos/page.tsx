@@ -386,7 +386,7 @@ export default function Home() {
         </article>)}</div> : <div className="empty-state"><h3>{t(tab === 'favorites' && !query && !category && !zone ? 'Todavía no tienes servicios guardados' : 'No encontramos servicios con esta búsqueda')}</h3><p>{t(tab === 'favorites' && !query && !category && !zone ? 'Pulsa Guardar en un servicio para encontrarlo aquí después.' : 'Prueba con otro servicio o consulta todas las zonas.')}</p><button className="button primary" onClick={() => { reset(); setTab('directory'); }}>{t('Ver todos los servicios')}</button></div>}
       </section></>}
       {(view === 'volunteers' || view === 'gifts') && <CommunityBoard key={`${view}-${tick}`} group={view} me={user} userId={remote.user?.id} canModerate={remote.member?.role === 'admin' || remote.member?.role === 'editor'} openId={openId} opened={clearId} notify={setToast} />}
-      <section className="help-strip"><div><h2>{t('¿Necesitas ayuda para usar la web?')}</h2><p>{t('Te lo explicamos paso a paso, con dibujos.')}</p></div><button className="button primary big" onClick={() => setHelp(true)}><HelpCircle size={24} />{t('Ver cómo se usa')}</button></section>
+      <section className="help-strip"><div><h2>{t('¿Necesitas ayuda para usar la web?')}</h2><p>{t('Te lo explicamos paso a paso.')}</p></div><button className="button primary big" onClick={() => setHelp(true)}><HelpCircle size={24} />{t('Ver cómo se usa')}</button></section>
     </main>
     <footer className="eh-footer"><div className="footer-actions">
                     {remote.active ? <button className="button secondary" onClick={() => void supabase?.auth.signOut()}>{t('Salir')}</button> : <button className="button secondary" onClick={leaveGate}>{t('Salir')}</button>}
