@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Globe, Menu, X } from "lucide-react";
 import { ChurchLogo } from "@/components/brand/ChurchLogo";
 import { cn } from "@/lib/utils";
@@ -52,6 +53,12 @@ function LanguageToggle() {
   );
 }
 
+/** ¿Este teléfono ya entró a Entre Hermanos? Solo mira si hay una sesión guardada; el acceso real lo valida el servidor. */
+const hasSavedAccess = () => {
+  try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch { return false; }
+};
+const LAUNCHED_KEY = "eh-launched";
+
 export function SiteHeader({
   logoUrl,
   logoAlt,
@@ -59,8 +66,25 @@ export function SiteHeader({
   showLiveButton,
 }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
-  const { messages } = useLocale();
+  const { messages, locale } = useLocale();
   const t = messages.nav;
+  const path = usePathname();
+  const router = useRouter();
+  const [access, setAccess] = useState(false);
+  const fellowshipHref = locale === "en" ? "/fellowship" : "/entre-hermanos";
+
+  useEffect(() => {
+    const saved = hasSavedAccess();
+    setAccess(saved);
+    // App instalada: al abrirla con el acceso guardado, entra directo a Entre Hermanos (una vez por apertura).
+    // Después puede ir al inicio desde el menú sin que lo devuelvan.
+    if (!saved || path !== "/" || !window.matchMedia("(display-mode: standalone)").matches) return;
+    try {
+      if (sessionStorage.getItem(LAUNCHED_KEY)) return;
+      sessionStorage.setItem(LAUNCHED_KEY, "1");
+    } catch { return; }
+    router.replace(fellowshipHref);
+  }, [path, router, fellowshipHref]);
 
   const nav = [
     { href: "/", label: t.home },
@@ -70,6 +94,8 @@ export function SiteHeader({
     { href: "/about-us", label: t.about },
     { href: "/events", label: t.events },
     { href: "/contact-us", label: t.contact },
+    // Solo se ve si este teléfono ya entró a Entre Hermanos.
+    ...(access ? [{ href: fellowshipHref, label: t.fellowship }] : []),
   ];
 
   return (
