@@ -87,6 +87,12 @@ export function reminderFor(p: PublicPost, now = new Date()): "today" | "tomorro
   return null;
 }
 
+/** "5:15 AM" (vacío si no tiene hora). */
+export function repeatTime(p: Pick<PublicPost, "repeat_time">, locale: string): string {
+  if (!p.repeat_time) return "";
+  return new Date(Date.UTC(2023, 0, 1, ...(p.repeat_time.split(":").map(Number) as [number, number]))).toLocaleTimeString(locale === "en" ? "en-US" : "es-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+}
+
 /** "Cada martes, jueves y viernes · 5:15 AM" / "Último viernes de cada mes · 8:00 PM". */
 export function repeatLabel(p: Pick<PublicPost, "repeat_kind" | "repeat_days" | "repeat_time">, locale: string): string {
   if (!isRepeating(p) || !p.repeat_days?.length) return "";
@@ -100,7 +106,7 @@ export function repeatLabel(p: Pick<PublicPost, "repeat_kind" | "repeat_days" | 
   const base = p.repeat_kind === "last_of_month"
     ? (en ? `Last ${days[0]} of every month` : `Último ${days[0]} de cada mes`)
     : range ? cap(range) : en ? `Every ${list}` : `Cada ${list}`;
-  const time = p.repeat_time ? new Date(Date.UTC(2023, 0, 1, ...(p.repeat_time.split(":").map(Number) as [number, number]))).toLocaleTimeString(lc, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) : "";
+  const time = repeatTime(p, locale);
   return time ? `${base} · ${time}` : base;
 }
 
