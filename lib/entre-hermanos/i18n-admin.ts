@@ -490,4 +490,7 @@ export const adminEnglish: Record<string, string> = {
   "Enviar enlace": "Send link",
   "¿Enviar a {email} un enlace para entrar desde su teléfono nuevo y crear su contraseña?": "Send {email} a link to sign in from their new phone and create a password?",
   "Enviamos el enlace a {email}. Debe abrirlo en el teléfono nuevo.": "We sent the link to {email}. They should open it on the new phone.",
+  "Copiar mensaje": "Copy message",
+  "Mensaje copiado.": "Message copied.",
+  "Mensaje": "Message",
 };

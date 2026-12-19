@@ -313,7 +313,10 @@ export default function AdminPage() {
           <button className="button primary" disabled={busy}>{t('Crear código')}</button>
         </form>
         {created && <div className="invitation-result"><div className="seg" role="group" aria-label={t('Idioma del mensaje')}>{(['es', 'en'] as const).map(l => <button type="button" key={l} aria-pressed={inviteLang === l} onClick={() => setInviteLang(l)}>{l === 'es' ? 'Español · Entre Hermanos' : 'English · Fellowship'}</button>)}</div><p>{t('Código para')} {created.name || t('la persona')}{t('. Envíalo ahora: no se vuelve a mostrar.')}</p><code>{created.code}</code>
-          <a className="button primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${phoneDigits(created.phone)}?text=${encodeURIComponent(translate(inviteLang, inviteText(created.name), { name: created.name, link: inviteLink(created.code, inviteLang === 'en'), code: created.code }))}`}>{t('Enviar por WhatsApp')}</a>
+          {(() => { const msg = translate(inviteLang, inviteText(created.name), { name: created.name, link: inviteLink(created.code, inviteLang === 'en'), code: created.code }); return <>
+            <p className="invite-preview" aria-label={t('Mensaje')}>{msg}</p>
+            <a className="button primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${phoneDigits(created.phone)}?text=${encodeURIComponent(msg)}`}>{t('Enviar por WhatsApp')}</a>
+            <button className="button secondary" onClick={() => void navigator.clipboard.writeText(msg).then(() => setMessage(t('Mensaje copiado.')))}>{t('Copiar mensaje')}</button></>; })()}
           <button className="button secondary" onClick={() => void navigator.clipboard.writeText(created.code).then(() => setMessage(t('Código copiado.')))}>{t('Copiar código')}</button>
           <button className="button secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(created.code, inviteLang === 'en')).then(() => setMessage(t('Enlace copiado.')))}>{t('Copiar enlace')}</button></div>}
       </Modal>}
@@ -393,7 +396,10 @@ export default function AdminPage() {
     {transfer && <Modal title={t('Nuevo enlace')} close={() => setTransfer(null)}>
       <p className="modal-intro">{t('Envíaselo a {name}. Sirve una sola vez y vence en 14 días. Al usarlo en su teléfono nuevo, su cuenta (servicio, foto y guardados) pasa a ese teléfono.', { name: transfer.name })}</p>
       <div className="invitation-result"><div className="seg" role="group" aria-label={t('Idioma del mensaje')}>{(['es', 'en'] as const).map(l => <button type="button" key={l} aria-pressed={inviteLang === l} onClick={() => setInviteLang(l)}>{l === 'es' ? 'Español · Entre Hermanos' : 'English · Fellowship'}</button>)}</div><p>{t('Código para')} {transfer.name}{t('. Envíalo ahora: no se vuelve a mostrar.')}</p><code>{transfer.code}</code>
-        <a className="button primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${phoneDigits(transfer.phone)}?text=${encodeURIComponent(translate(inviteLang, transferText(transfer.name), { name: transfer.name, link: inviteLink(transfer.code, inviteLang === 'en'), code: transfer.code }))}`}>{t('Enviar por WhatsApp')}</a>
+        {(() => { const msg = translate(inviteLang, transferText(transfer.name), { name: transfer.name, link: inviteLink(transfer.code, inviteLang === 'en'), code: transfer.code }); return <>
+          <p className="invite-preview" aria-label={t('Mensaje')}>{msg}</p>
+          <a className="button primary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${phoneDigits(transfer.phone)}?text=${encodeURIComponent(msg)}`}>{t('Enviar por WhatsApp')}</a>
+          <button className="button secondary" onClick={() => void navigator.clipboard.writeText(msg).then(() => setMessage(t('Mensaje copiado.')))}>{t('Copiar mensaje')}</button></>; })()}
         <button className="button secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(transfer.code, inviteLang === 'en')).then(() => setMessage(t('Enlace copiado.')))}>{t('Copiar enlace')}</button></div>
     </Modal>}
     {editing && <EditPerson person={editing} service={services.find(s => s.user_id === editing.user_id)} isAdmin={isAdmin} isOwner={iAmOwner} admins={adminIds.length} notify={setMessage} canEdit={canEdit && (isAdmin || !['admin', 'editor'].includes(editing.role))} close={() => setEditing(null)} saved={async () => { await load(); await remote.reload(); setMessage(t('Cambios guardados.')); }} />}
